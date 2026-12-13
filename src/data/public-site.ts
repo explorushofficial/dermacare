@@ -1,4 +1,4 @@
-import { DEMO_CLINICS, DEMO_DOCTORS } from "./demo-foundation";
+import { DEMO_DOCTORS } from "./demo-foundation";
 
 export interface PublicDoctor {
   id: string;
@@ -35,71 +35,47 @@ export interface DermatologyService {
   faqs: { q: string; a: string }[];
 }
 
-export const PUBLIC_DOCTORS: PublicDoctor[] = [
-  {
-    id: DEMO_DOCTORS[0].id,
-    slug: "dr-meera-patil",
-    displayName: DEMO_DOCTORS[0].displayName,
-    initials: "MP",
-    qualifications: DEMO_DOCTORS[0].qualifications,
-    experienceYears: 11,
-    specializations: DEMO_DOCTORS[0].specializations,
-    clinicId: DEMO_CLINICS[0].id,
-    clinicName: DEMO_CLINICS[0].name,
-    clinicBranch: DEMO_CLINICS[0].branchName,
-    city: DEMO_CLINICS[0].city,
-    languages: ["English", "Kannada", "Hindi", "Marathi"],
-    consultationTypes: ["In-clinic", "Online"],
-    feePaise: DEMO_DOCTORS[0].feePaise,
-    verificationStatus: DEMO_DOCTORS[0].verificationStatus,
-    registrationNo: DEMO_DOCTORS[0].registrationNo,
-    bio: "Consultant dermatologist focusing on evidence-based management of adult and adolescent acne, melasma, barrier repair, and chronic inflammatory skin conditions.",
-    nextAvailableLabel: "Tomorrow, 10:00 AM",
-    isDemo: true,
-  },
-  {
-    id: DEMO_DOCTORS[1].id,
-    slug: "dr-rohan-deshmukh",
-    displayName: DEMO_DOCTORS[1].displayName,
-    initials: "RD",
-    qualifications: DEMO_DOCTORS[1].qualifications,
-    experienceYears: 8,
-    specializations: DEMO_DOCTORS[1].specializations,
-    clinicId: DEMO_CLINICS[0].id,
-    clinicName: DEMO_CLINICS[0].name,
-    clinicBranch: DEMO_CLINICS[0].branchName,
-    city: DEMO_CLINICS[0].city,
-    languages: ["English", "Hindi", "Kannada"],
-    consultationTypes: ["In-clinic"],
-    feePaise: DEMO_DOCTORS[1].feePaise,
-    verificationStatus: DEMO_DOCTORS[1].verificationStatus,
-    registrationNo: DEMO_DOCTORS[1].registrationNo,
-    bio: "Dermatologist and procedural specialist focusing on trichoscopy-guided hair loss care, microneedling for post-acne scars, and laser-assisted skin protocols.",
-    nextAvailableLabel: "Tomorrow, 11:30 AM",
-    isDemo: true,
-  },
-  {
-    id: DEMO_DOCTORS[2].id,
-    slug: "dr-ananya-joshi",
-    displayName: DEMO_DOCTORS[2].displayName,
-    initials: "AJ",
-    qualifications: DEMO_DOCTORS[2].qualifications,
-    experienceYears: 9,
-    specializations: DEMO_DOCTORS[2].specializations,
-    clinicId: DEMO_CLINICS[1].id,
-    clinicName: DEMO_CLINICS[1].name,
-    clinicBranch: DEMO_CLINICS[1].branchName,
-    city: DEMO_CLINICS[1].city,
-    languages: ["English", "Marathi", "Hindi"],
-    consultationTypes: ["In-clinic", "Online"],
-    feePaise: DEMO_DOCTORS[2].feePaise,
-    verificationStatus: DEMO_DOCTORS[2].verificationStatus,
-    registrationNo: DEMO_DOCTORS[2].registrationNo,
-    bio: "Clinical dermatologist managing atopic dermatitis, psoriasis, pediatric rashes, and fungal skin infections with structured follow-up care.",
-    nextAvailableLabel: "Today, 04:30 PM",
-    isDemo: true,
-  },
-];
+export const SINGLE_CLINIC_INFO = {
+  clinicId: "dr-meera-patil-clinic",
+  name: "Dermacare Skin & Hair Clinic",
+  branchName: "Indiranagar, Bengaluru",
+  address: "100 Feet Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+  phone: "+91 80 4123 8890",
+  email: "care@dermacare.example.in",
+  workingHours: "Monday – Saturday · 09:30 AM – 07:30 PM",
+  gstin: "29AABCA1234F1Z5",
+  timezone: "Asia/Kolkata",
+};
+
+export const CLINIC_DOCTOR: PublicDoctor = {
+  id: DEMO_DOCTORS[0].id,
+  slug: "dr-meera-patil",
+  displayName: "Dr. Meera Patil",
+  initials: "MP",
+  qualifications: ["MBBS", "MD (Dermatology, Venereology & Leprosy)"],
+  experienceYears: 11,
+  specializations: [
+    "Acne & Acne Scars",
+    "Pigmentation & Melasma",
+    "Hair Loss & Scalp Care",
+    "Eczema & Psoriasis",
+    "Laser & Chemical Peels",
+  ],
+  clinicId: SINGLE_CLINIC_INFO.clinicId,
+  clinicName: SINGLE_CLINIC_INFO.name,
+  clinicBranch: SINGLE_CLINIC_INFO.branchName,
+  city: "Bengaluru",
+  languages: ["English", "Kannada", "Hindi", "Marathi"],
+  consultationTypes: ["In-clinic", "Online"],
+  feePaise: 80000,
+  verificationStatus: "verified",
+  registrationNo: "KMC-89412",
+  bio: "Lead consultant dermatologist at Dermacare Skin & Hair Clinic. Dr. Meera Patil specializes in evidence-based management of acne, melasma, barrier disorders, hair thinning, and dermatologist-supervised skin procedures tailored for Indian skin phototypes.",
+  nextAvailableLabel: "Tomorrow, 10:00 AM",
+  isDemo: true,
+};
+
+export const PUBLIC_DOCTORS: PublicDoctor[] = [CLINIC_DOCTOR];
 
 export const DERMATOLOGY_SERVICES: DermatologyService[] = [
   {
@@ -572,67 +548,67 @@ export const DERMATOLOGY_SERVICES: DermatologyService[] = [
 
 export const WHY_CHOOSE_ITEMS = [
   {
-    title: "Dermatology-Focused Platform",
+    title: "Single-Clinic Continuity",
     description:
-      "Built exclusively for skin, hair, scalp, and aesthetic dermatology—never diluted across unrelated hospital departments.",
+      "Every consultation, skin photograph, routine, and follow-up stays with Dr. Meera Patil's dedicated dermatology clinic.",
   },
   {
-    title: "Access to Qualified Specialists",
+    title: "MD Dermatology Expertise",
     description:
-      "Review doctor qualifications, registration verification status, languages spoken, and clinic locations transparently.",
+      "Evidence-based skin, hair, and scalp diagnosis tailored for Indian skin phototypes with verified medical registration.",
   },
   {
-    title: "Easy Appointment Booking",
+    title: "Easy Consultation Booking",
     description:
-      "Choose your specialist, clinic branch, visit type, and real available slot in a guided booking experience.",
+      "Choose an in-clinic visit in Indiranagar or an online video review in a clean, guided booking flow.",
   },
   {
-    title: "Organized Patient Records",
+    title: "Doctor-Approved Progress",
     description:
-      "Keep authorised prescriptions, treatment plan progress, and follow-up instructions structured in one portal.",
+      "Access only the progress photographs, observations, and AM/PM skincare routines Dr. Meera Patil publishes for you.",
   },
   {
-    title: "Follow-up Support",
+    title: "Structured Follow-up Support",
     description:
-      "Stay on track with scheduled recall reminders and session tracking between clinic visits.",
+      "Stay consistent between visits with clear routine checklists, refill tracking, and timely clinic follow-ups.",
   },
   {
-    title: "Convenient Digital Access",
+    title: "Consent-First Digital Records",
     description:
-      "Access shared prescriptions and appointment details online, backed by clinic-controlled consent settings.",
+      "Clinical photography, portal sharing, and communication preferences are governed by explicit patient consent.",
   },
 ];
 
 export const HOW_IT_WORKS_STEPS = [
   {
     step: "01",
-    title: "Discover a dermatologist",
+    title: "Explore treatments",
     description:
-      "Filter specialists by skin or hair concern, city, fee, language, and in-clinic or online consultation support.",
+      "Review skin, hair, and scalp conditions treated at Dermacare Skin & Hair Clinic.",
   },
   {
     step: "02",
-    title: "Choose your preferred appointment",
+    title: "Choose your visit type",
     description:
-      "Select the clinic branch, consultation type, date, and open time slot that fits your schedule.",
+      "Select an in-clinic consultation in Indiranagar or an online follow-up with Dr. Meera Patil.",
   },
   {
     step: "03",
     title: "Book your consultation",
     description:
-      "Confirm your details in seconds and receive a unique appointment ID with server-verified slot reservation.",
+      "Confirm your preferred date and slot to receive an appointment confirmation.",
   },
   {
     step: "04",
-    title: "Meet your dermatologist",
+    title: "Meet Dr. Meera Patil",
     description:
-      "Consult in person or online with structured dermatology intake and allergy-aware prescribing.",
+      "Receive a comprehensive dermatology exam, face/body mapping, and allergy-checked care plan.",
   },
   {
     step: "05",
-    title: "Continue your treatment journey",
+    title: "Follow your AM/PM routine",
     description:
-      "View shared prescriptions, track treatment plan sessions, and manage follow-up visits smoothly.",
+      "Track daily skincare steps, view doctor-approved progress, and stay on schedule for follow-ups.",
   },
 ];
 
