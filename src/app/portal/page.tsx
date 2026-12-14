@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Eye, Sparkles } from "lucide-react";
+import { CalendarCheck2, CheckCircle2, Eye, Plus, Sparkles } from "lucide-react";
 import { ClinicalPhotoPlaceholder } from "@/components/clinic/ClinicalPhotoPlaceholder";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicNavbar } from "@/components/public/PublicNavbar";
@@ -18,14 +18,15 @@ async function PatientPortalContent() {
     redirect("/login");
   }
 
-  const patient =
+  const demoPatient =
     CLINIC_DEMO_PATIENTS.find((p) => p.id === (session.patientId ?? "pat_1")) ??
     CLINIC_DEMO_PATIENTS[0];
+  const displayName = session.displayName || demoPatient.fullName;
   const approvedPhotos = CLINIC_DEMO_PHOTOS.filter(
-    (ph) => ph.patientId === patient.id && ph.sharedWithPatient
+    (ph) => ph.patientId === demoPatient.id && ph.sharedWithPatient
   );
   const publishedRoutines = CLINIC_DEMO_ROUTINES.filter(
-    (r) => r.patientId === patient.id && r.status === "published"
+    (r) => r.patientId === demoPatient.id && r.status === "published"
   );
 
   return (
@@ -34,22 +35,69 @@ async function PatientPortalContent() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3EEE8] px-3 py-0.5 text-xs font-semibold text-[#1F4D3A]">
             <Sparkles className="h-3.5 w-3.5" />
-            Patient Portal (Demo Session)
+            Patient Portal
           </span>
           <h1 className="mt-2 text-2xl font-semibold text-[#1F2421]">
-            Hello, {patient.fullName}
+            Hello, {displayName}
           </h1>
           <p className="text-xs text-[#5E6661]">
-            {patient.patientCode} · Dr. Meera Patil · Dermacare Skin &amp; Hair Clinic
+            {session.patientId ?? demoPatient.patientCode} · Dr. Meera Patil · Dermacare Skin &amp; Hair Clinic
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/portal/appointments"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-white px-4 py-2 text-xs font-semibold text-[#1F2421] hover:bg-[#FAF8F4]"
+          >
+            <CalendarCheck2 className="h-3.5 w-3.5 text-[#1F4D3A]" />
+            My Appointments
+          </Link>
+          <Link
+            href="/book"
+            className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#1F4D3A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#183D2E]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Book Follow-up
+          </Link>
+        </div>
+      </div>
+
+      {/* Simple Quick Navigation Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Link
+          href="/portal/appointments"
+          className="rounded-[14px] border border-[#E6E2D9] bg-white p-4 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <p className="text-sm font-semibold text-[#1F2421]">
+            1. Appointments &amp; Rescheduling
+          </p>
+          <p className="mt-1 text-xs text-[#5E6661]">
+            View your upcoming, pending, completed, and cancelled visits or pick another slot.
+          </p>
+        </Link>
         <Link
           href="/book"
-          className="rounded-[10px] bg-[#1F4D3A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#183D2E]"
+          className="rounded-[14px] border border-[#E6E2D9] bg-white p-4 shadow-card transition hover:border-[#1F4D3A]"
         >
-          Book Follow-up
+          <p className="text-sm font-semibold text-[#1F2421]">
+            2. Book a New Visit
+          </p>
+          <p className="mt-1 text-xs text-[#5E6661]">
+            Pick your branch, consultation type, and available slot in real time.
+          </p>
         </Link>
+        <a
+          href="#routine-section"
+          className="rounded-[14px] border border-[#E6E2D9] bg-white p-4 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <p className="text-sm font-semibold text-[#1F2421]">
+            3. Routine &amp; Approved Photos
+          </p>
+          <p className="mt-1 text-xs text-[#5E6661]">
+            Review doctor-shared skin progress photos and daily AM/PM instructions below.
+          </p>
+        </a>
       </div>
 
       {/* Approved Skin Journey Progress */}
@@ -89,7 +137,7 @@ async function PatientPortalContent() {
       </section>
 
       {/* Published AM / PM Routine */}
-      <section className="space-y-4">
+      <section id="routine-section" className="space-y-4">
         <h2 className="text-lg font-semibold text-[#1F2421]">
           Your Published AM &amp; PM Skincare Routine
         </h2>

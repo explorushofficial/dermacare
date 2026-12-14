@@ -6,12 +6,18 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "verify:env": "tsx scripts/verify-firebase-env.ts",
+    "verify:firebase": "tsx scripts/test-firebase-connection.ts",
+    "verify:scheduling": "tsx scripts/test-scheduling-e2e.ts",
+    "test": "tsx --test tests/foundation.test.ts tests/clinic-features.test.ts tests/firebase-connection.test.ts tests/scheduling.test.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "clsx": "^2.1.1",
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.91.0",
     "next": "16.5.1",

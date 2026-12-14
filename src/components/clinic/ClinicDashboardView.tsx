@@ -5,13 +5,16 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  CalendarCheck2,
   CalendarClock,
   Camera,
+  Clock,
   Radar,
+  Stethoscope,
   SunMoon,
   Users,
 } from "lucide-react";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { LiveQueueBoard } from "@/components/scheduling/LiveQueueBoard";
 import { useClinicState } from "./ClinicStateProvider";
 
 export function ClinicDashboardView() {
@@ -23,7 +26,6 @@ export function ClinicDashboardView() {
     routines,
     radarTasks,
     auditLog,
-    updateAppointmentStatus,
   } = useClinicState();
 
   const isDoctor = session.role === "doctor";
@@ -109,6 +111,69 @@ export function ClinicDashboardView() {
         </div>
       </div>
 
+      {/* Simple Role-Based Quick Start Row */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href="/clinic/appointments"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <CalendarCheck2 className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Schedule &amp; Walk-Ins</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Book walk-ins, check in, &amp; reschedule
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/doctor/appointments"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <Stethoscope className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Doctor Calendar</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Day/week calendar &amp; consultations
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/doctor/availability"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <Clock className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Hours &amp; Leave</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Consultation hours, breaks &amp; leave
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/clinic/patients"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <Users className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Patient Records</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Search directory &amp; medical history
+            </p>
+          </div>
+        </Link>
+      </div>
+
       {/* Animated KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((card, idx) => {
@@ -149,84 +214,10 @@ export function ClinicDashboardView() {
 
       {/* Main content row */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Today's queue */}
-        <section className="rounded-[14px] border border-[#E6E2D9] bg-white shadow-card xl:col-span-7">
-          <div className="flex items-center justify-between border-b border-[#E6E2D9] px-5 py-4">
-            <div>
-              <h2 className="text-base font-semibold text-[#1F2421]">
-                Today&apos;s Clinic Queue
-              </h2>
-              <p className="text-xs text-[#5E6661]">
-                Dr. Meera Patil&apos;s consultation schedule (demo queue)
-              </p>
-            </div>
-            <Link
-              href="/clinic/appointments"
-              className="text-xs font-semibold text-[#1F4D3A] hover:underline"
-            >
-              All appointments →
-            </Link>
-          </div>
-
-          <div className="divide-y divide-[#F3F1EC]">
-            {appointments.map((apt) => (
-              <div
-                key={apt.id}
-                className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="tabular-nums text-xs font-semibold text-[#1F4D3A]">
-                      {apt.timeLabel}
-                    </span>
-                    <span className="text-sm font-semibold text-[#1F2421]">
-                      {apt.patientName}
-                    </span>
-                    <span className="font-mono text-xs text-[#5E6661]">
-                      {apt.patientCode}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[13px] text-[#5E6661]">
-                    {apt.serviceName} · {apt.visitType}
-                  </p>
-                  {isDoctor && apt.clinicalSummary ? (
-                    <p className="mt-0.5 text-xs text-[#1F4D3A]">
-                      {apt.clinicalSummary}
-                    </p>
-                  ) : (
-                    <p className="mt-0.5 text-xs text-[#5E6661]">
-                      {apt.operationalNote}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <StatusBadge status={apt.status} />
-                  {apt.status !== "Completed" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateAppointmentStatus(
-                          apt.id,
-                          apt.status === "Pending"
-                            ? "Confirmed"
-                            : apt.status === "Confirmed"
-                            ? "Checked In"
-                            : apt.status === "Checked In"
-                            ? "In Consultation"
-                            : "Completed"
-                        )
-                      }
-                      className="rounded-[8px] border border-[#1F4D3A]/20 bg-[#E3EEE8] px-2.5 py-1 text-xs font-semibold text-[#1F4D3A] hover:bg-[#1F4D3A] hover:text-white"
-                    >
-                      Advance
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* Primary: Real-Time Waiting Queue */}
+        <div className="xl:col-span-7">
+          <LiveQueueBoard />
+        </div>
 
         {/* Feature shortcuts + audit log */}
         <div className="space-y-6 xl:col-span-5">

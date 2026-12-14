@@ -3,10 +3,18 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
 import { Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { z } from "zod";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicNavbar } from "@/components/public/PublicNavbar";
+import {
+  getClientAuth,
+  isClientFirebaseReady,
+} from "@/lib/firebase/client";
 
 const LoginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -15,9 +23,10 @@ const LoginSchema = z.object({
 
 export default function PatientLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("kavya.nair@example.in");
-  const [password, setPassword] = useState("demo-patient-123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -28,24 +37,92 @@ export default function PatientLoginPage() {
       return;
     }
 
+    if (!isClientFirebaseReady()) {
+      setError(
+        "Firebase Web SDK environment variables are not configured. Use Demo Patient Preview below."
+      );
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const cred = await signInWithEmailAndPassword(
+        getClientAuth(),
+        parsed.data.email,
+        parsed.data.password
+      );
+      const idToken = await cred.user.getIdToken();
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const json = (await res.json()) as {
+        data?: { role?: string };
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setError(json.error?.message ?? "Unable to establish session.");
+        return;
+      }
+      router.push(
+        json.data?.role && json.data.role !== "patient"
+          ? "/clinic/dashboard"
+          : "/portal"
+      );
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setError(
+        msg.includes("auth/invalid-credential")
+          ? "Invalid email or password. Register a new Patient Account or use Demo Preview below."
+          : msg || "Firebase authentication failed."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoPatient = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "patient", email }),
+        body: JSON.stringify({
+          role: "patient",
+          email: "kavya.nair@example.in",
+        }),
       });
       if (!res.ok) {
-        setError("Unable to sign in.");
+        setError("Unable to start demo preview.");
         return;
       }
       router.push("/portal");
       router.refresh();
     } catch {
-      setError("Network error while signing in.");
+      setError("Network error starting demo preview.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!email.includes("@") || !isClientFirebaseReady()) {
+      setError("Enter your account email first to send a password reset link.");
+      return;
+    }
+    setError(null);
+    try {
+      await sendPasswordResetEmail(getClientAuth(), email.trim());
+      setMessage(`Password reset email sent to ${email.trim()}.`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not send password reset email."
+      );
     }
   };
 
@@ -75,6 +152,11 @@ export default function PatientLoginPage() {
                   {error}
                 </div>
               )}
+              {message && (
+                <div className="rounded-[10px] border border-[#BBE0CD] bg-[#E5F3EC] px-3 py-2 text-xs text-[#236247]">
+                  {message}
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-[#1F2421]">
@@ -83,18 +165,29 @@ export default function PatientLoginPage() {
                 <input
                   type="email"
                   value={email}
+                  placeholder="you@example.in"
                   onChange={(e) => setEmail(e.target.value)}
                   className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4D3A] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#1F2421]">
-                  Password
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-medium text-[#1F2421]">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleResetPassword}
+                    className="text-[11px] font-medium text-[#1F4D3A] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <input
                   type="password"
                   value={password}
+                  placeholder="••••••••"
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4D3A] focus:bg-white focus:outline-none"
                 />
@@ -106,14 +199,23 @@ export default function PatientLoginPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#1F4D3A] py-2.5 text-sm font-semibold text-white hover:bg-[#183D2E] disabled:opacity-60"
               >
                 <Lock className="h-4 w-4" />
-                {loading ? "Signing in..." : "Sign In to Patient Portal"}
+                {loading ? "Signing in..." : "Sign In with Firebase"}
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleDemoPatient}
+                className="flex w-full items-center justify-center gap-2 rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] py-2 text-xs font-semibold text-[#1F2421] hover:border-[#1F4D3A]"
+              >
+                Quick Demo Preview (Kavya Nair)
               </button>
             </form>
 
             <p className="mt-5 text-center text-xs text-[#5E6661]">
-              Demo patient pre-filled (Kavya Nair) until Firebase Auth is connected.{" "}
+              New patient?{" "}
               <Link href="/register" className="font-semibold text-[#1F4D3A] hover:underline">
-                Register
+                Create Firebase Account
               </Link>
             </p>
           </div>

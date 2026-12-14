@@ -2,10 +2,19 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+} from "firebase/auth";
 import { UserPlus } from "lucide-react";
 import { z } from "zod";
 import { PublicFooter } from "@/components/public/PublicFooter";
 import { PublicNavbar } from "@/components/public/PublicNavbar";
+import {
+  getClientAuth,
+  isClientFirebaseReady,
+} from "@/lib/firebase/client";
 
 const RegisterSchema = z.object({
   fullName: z.string().min(2, "Enter your full name"),
@@ -15,6 +24,7 @@ const RegisterSchema = z.object({
 });
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [form, setForm] = useState({
     fullName: "",
     mobile: "+91 ",
@@ -23,8 +33,9 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = RegisterSchema.safeParse(form);
     if (!parsed.success) {
@@ -32,10 +43,46 @@ export default function RegisterPage() {
       setMessage(null);
       return;
     }
+    if (!isClientFirebaseReady()) {
+      setError("Firebase Web SDK is not configured in environment.");
+      return;
+    }
+
     setError(null);
-    setMessage(
-      "Registration details validated. Account creation and email verification activate in Phase 4 once MongoDB is connected."
-    );
+    setMessage(null);
+    setLoading(true);
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        getClientAuth(),
+        parsed.data.email,
+        parsed.data.password
+      );
+      void sendEmailVerification(cred.user).catch(() => undefined);
+      const idToken = await cred.user.getIdToken();
+
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idToken,
+          fullName: parsed.data.fullName,
+          mobile: parsed.data.mobile,
+        }),
+      });
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        throw new Error(json.error?.message ?? "Could not save profile.");
+      }
+      setMessage("Firebase account created! Opening Patient Portal...");
+      router.push("/portal");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Firebase registration failed."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -112,10 +159,11 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#1F4D3A] py-2.5 text-sm font-semibold text-white hover:bg-[#183D2E]"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#1F4D3A] py-2.5 text-sm font-semibold text-white hover:bg-[#183D2E] disabled:opacity-60"
             >
               <UserPlus className="h-4 w-4" />
-              Sign Up
+              {loading ? "Creating Account..." : "Create Firebase Account"}
             </button>
           </form>
 

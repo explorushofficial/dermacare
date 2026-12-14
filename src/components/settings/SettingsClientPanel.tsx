@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Building2, ShieldCheck, Sparkles } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { AdminSchedulingPanel } from "@/components/scheduling/AdminSchedulingPanel";
 import { useWorkspace } from "@/components/layout/WorkspaceProvider";
 import {
   ROLE_LABELS,
@@ -158,6 +159,8 @@ export function SettingsClientPanel({
           ))}
         </div>
       </section>
+
+      <AdminSchedulingPanel />
     </div>
   );
 }

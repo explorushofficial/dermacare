@@ -4,8 +4,11 @@ import { SESSION_COOKIE_NAME } from "@/lib/clinic-roles";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const requiresStaffCookie =
+    (pathname.startsWith("/clinic") && pathname !== "/clinic/login") ||
+    pathname.startsWith("/doctor");
 
-  if (pathname.startsWith("/clinic") && pathname !== "/clinic/login") {
+  if (requiresStaffCookie) {
     const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {
       const loginUrl = new URL("/clinic/login", request.url);
@@ -18,5 +21,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/clinic/:path*"],
+  matcher: ["/clinic/:path*", "/doctor/:path*"],
 };

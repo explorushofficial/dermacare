@@ -4,9 +4,13 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BellRing,
+  CalendarCheck2,
   CalendarClock,
+  Clock,
   Plus,
   Settings2,
+  Sliders,
+  Stethoscope,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -16,6 +20,7 @@ import { AppointmentAnalyticsCard } from "./AppointmentAnalyticsCard";
 import { QuickAppointmentModal } from "./QuickAppointmentModal";
 import { RecentActivityCard } from "./RecentActivityCard";
 import { RecentRegistrationsCard } from "./RecentRegistrationsCard";
+import { LiveQueueBoard } from "@/components/scheduling/LiveQueueBoard";
 import { TodayScheduleCard } from "./TodayScheduleCard";
 import { UpcomingFollowUpsCard } from "./UpcomingFollowUpsCard";
 
@@ -56,7 +61,7 @@ export function DashboardOverview() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-tight text-[#1F2421]">
-            Good evening, {greetingName}
+            Welcome back, {greetingName}
           </h1>
           <p className="mt-1 text-[13.5px] text-[#5E6661]">
             {activeClinic.name} · {activeClinic.branchName} ·{" "}
@@ -83,6 +88,66 @@ export function DashboardOverview() {
             Quick Appointment
           </button>
         </div>
+      </div>
+
+      {/* Plain-English Quick Actions Bar */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href="/doctor/appointments"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <Stethoscope className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Doctor Calendar</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              See today&apos;s visits &amp; start consultations
+            </p>
+          </div>
+        </Link>
+        <Link
+          href="/appointments"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <CalendarCheck2 className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Reception &amp; Walk-Ins</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Check patients in &amp; register walk-ins
+            </p>
+          </div>
+        </Link>
+        <Link
+          href="/doctor/availability"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <Clock className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Doctor Hours &amp; Leave</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Set consultation shifts &amp; block dates
+            </p>
+          </div>
+        </Link>
+        <Link
+          href="/settings"
+          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+            <Sliders className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#1F2421]">Clinic Rules &amp; Reports</p>
+            <p className="text-[11px] text-[#5E6661] truncate">
+              Policies, booking types &amp; analytics
+            </p>
+          </div>
+        </Link>
       </div>
 
       {/* 4 Core Overview KPI Cards */}
@@ -133,6 +198,7 @@ export function DashboardOverview() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Primary left column */}
         <div className="space-y-6 xl:col-span-7">
+          <LiveQueueBoard />
           <TodayScheduleCard />
           <UpcomingFollowUpsCard />
         </div>

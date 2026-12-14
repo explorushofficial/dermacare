@@ -1,4 +1,5 @@
 import { ClinicShell } from "@/components/clinic/ClinicShell";
+import { AdminSchedulingPanel } from "@/components/scheduling/AdminSchedulingPanel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CLINIC_DOCTOR, SINGLE_CLINIC_INFO } from "@/data/public-site";
 import { getIntegrationStatuses } from "@/lib/env";
@@ -69,6 +70,8 @@ export default function ClinicSettingsPage() {
             </div>
           </section>
         </div>
+
+        <AdminSchedulingPanel />
       </div>
     </ClinicShell>
   );

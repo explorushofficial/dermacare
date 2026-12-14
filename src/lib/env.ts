@@ -1,14 +1,22 @@
 import { z } from "zod";
 
 const EnvSchema = z.object({
-  MONGODB_URI: z.string().optional(),
   AUTH_SECRET: z.string().optional(),
   APP_BASE_URL: z.string().optional(),
-  STORAGE_ENDPOINT: z.string().optional(),
-  STORAGE_REGION: z.string().optional(),
-  STORAGE_BUCKET: z.string().optional(),
-  STORAGE_ACCESS_KEY: z.string().optional(),
-  STORAGE_SECRET_KEY: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_API_KEY: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().optional(),
+  NEXT_PUBLIC_FIREBASE_APP_ID: z.string().optional(),
+  FIREBASE_PROJECT_ID: z.string().optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().optional(),
+  FIREBASE_STORAGE_BUCKET: z.string().optional(),
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
+  FIRESTORE_EMULATOR_HOST: z.string().optional(),
+  FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
+  FIREBASE_STORAGE_EMULATOR_HOST: z.string().optional(),
   EMAIL_PROVIDER: z.string().optional(),
   EMAIL_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
@@ -39,31 +47,77 @@ export function getEnv(): AppEnv {
   return EnvSchema.parse(process.env);
 }
 
+export function isFirebaseAdminConfigured(env: AppEnv = getEnv()): boolean {
+  const hasProject = Boolean(
+    env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
+  );
+  const hasServiceAccount = Boolean(
+    env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+      (env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY)
+  );
+  const hasEmulator = Boolean(env.FIRESTORE_EMULATOR_HOST);
+  return hasProject && (hasServiceAccount || hasEmulator);
+}
+
+export function isFirebaseClientConfigured(env: AppEnv = getEnv()): boolean {
+  return Boolean(
+    env.NEXT_PUBLIC_FIREBASE_API_KEY &&
+      env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
+      env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
+      env.NEXT_PUBLIC_FIREBASE_APP_ID
+  );
+}
+
+export function isFirebaseStorageConfigured(env: AppEnv = getEnv()): boolean {
+  const bucket =
+    env.FIREBASE_STORAGE_BUCKET || env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+  return Boolean(
+    bucket &&
+      (Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON) ||
+        Boolean(env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) ||
+        Boolean(env.FIREBASE_STORAGE_EMULATOR_HOST))
+  );
+}
+
 export function getIntegrationStatuses(): IntegrationStatusItem[] {
   const env = getEnv();
+  const firestoreReady = isFirebaseAdminConfigured(env);
+  const authReady = firestoreReady || isFirebaseClientConfigured(env);
+  const storageReady = isFirebaseStorageConfigured(env);
+  const projectId =
+    env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
   return [
     {
       key: "database",
-      name: "MongoDB Database",
-      connected: Boolean(env.MONGODB_URI),
-      mode: env.MONGODB_URI ? "live" : "not_configured",
-      detail: env.MONGODB_URI
-        ? "MONGODB_URI configured"
-        : "Not connected — running Foundation Demo Workspace",
+      name: "Cloud Firestore (Firebase)",
+      connected: firestoreReady,
+      mode: firestoreReady
+        ? env.FIRESTORE_EMULATOR_HOST
+          ? "mock_dev"
+          : "live"
+        : "not_configured",
+      detail: firestoreReady
+        ? `Connected to Firebase project ${projectId}`
+        : "Not connected — configure FIREBASE_* credentials in .env.local",
+    },
+    {
+      key: "firebase_auth",
+      name: "Firebase Authentication",
+      connected: authReady,
+      mode: authReady ? "live" : "not_configured",
+      detail: authReady
+        ? `Firebase Auth active (${projectId ?? "configured"})`
+        : "Not connected — configure NEXT_PUBLIC_FIREBASE_* & Admin credentials",
     },
     {
       key: "storage",
-      name: "Private Object Storage (S3)",
-      connected: Boolean(
-        env.STORAGE_ENDPOINT &&
-          env.STORAGE_BUCKET &&
-          env.STORAGE_ACCESS_KEY &&
-          env.STORAGE_SECRET_KEY
-      ),
-      mode: env.STORAGE_BUCKET ? "live" : "mock_dev",
-      detail: env.STORAGE_BUCKET
-        ? `Bucket: ${env.STORAGE_BUCKET}`
-        : "Not connected — mock signed URLs in dev",
+      name: "Firebase Storage",
+      connected: storageReady,
+      mode: storageReady ? "live" : "mock_dev",
+      detail: storageReady
+        ? `Bucket: ${env.FIREBASE_STORAGE_BUCKET || env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}`
+        : "Not connected — configure FIREBASE_STORAGE_BUCKET",
     },
     {
       key: "whatsapp",

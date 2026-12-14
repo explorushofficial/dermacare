@@ -47,6 +47,9 @@ export const SINGLE_CLINIC_INFO = {
   timezone: "Asia/Kolkata",
 };
 
+export const SINGLE_CLINIC_ID = SINGLE_CLINIC_INFO.clinicId;
+export const SINGLE_CLINIC_NAME = SINGLE_CLINIC_INFO.name;
+
 export const CLINIC_DOCTOR: PublicDoctor = {
   id: DEMO_DOCTORS[0].id,
   slug: "dr-meera-patil",

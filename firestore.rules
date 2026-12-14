@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnDoc(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // User profile directory: authenticated users may read their own record; Admin SDK manages writes.
+    match /users/{uid} {
+      allow read: if isOwnDoc(uid);
+      allow write: if false;
+    }
+
+    // Immutable application audit logs: never writable/modifiable/deletable from client SDKs.
+    match /auditLogs/{logId} {
+      allow read, write: if false;
+    }
+
+    // Tenant-isolated clinic & scheduling collections:
+    // Direct client SDK access is blocked fail-closed; Next.js server routes using
+    // Firebase Admin SDK enforce session verification, tenantId matching, and RBAC.
+    match /clinics/{clinicId} {
+      allow read, write: if false;
+
+      match /branches/{branchId} { allow read, write: if false; }
+      match /appointmentTypes/{typeId} { allow read, write: if false; }
+      match /schedulingSettings/{settingId} { allow read, write: if false; }
+      match /patients/{patientId} { allow read, write: if false; }
+      match /appointments/{appointmentId} { allow read, write: if false; }
+      match /bookingLocks/{lockId} { allow read, write: if false; }
+      match /appointmentHistory/{historyId} { allow read, write: if false; }
+      match /queueEntries/{entryId} { allow read, write: if false; }
+      match /reminderJobs/{jobId} { allow read, write: if false; }
+      match /waitlist/{waitlistId} { allow read, write: if false; }
+      match /sequences/{seqId} { allow read, write: if false; }
+
+      match /doctors/{doctorId} {
+        allow read, write: if false;
+        match /availability/{availabilityId} { allow read, write: if false; }
+        match /leave/{leaveId} { allow read, write: if false; }
+      }
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -61,19 +61,19 @@ Status legend:
 ---
 
 ## Stage 3 — Scheduling Core
-- [ ] Model: `Appointments` with unique partial index on `(doctorId, start)` for active statuses
-- [ ] Appointment state machine (`Pending` → `Confirmed` → `Checked In` → `In Consultation` → `Completed`; cancellations; `No Show` after grace period)
-- [ ] `AppointmentCalendar` (day/week, columns by doctor/room, status colours, drag-to-reschedule with server validation, blocked time & holidays)
-- [ ] `LiveQueueBoard` (header counts: Total / Waiting / In room / Done, one-click status transitions, walk-in token queue)
-- [ ] `SlotPicker`, `RescheduleDialog`, `CancelDialog` (clinic cancellation policy window enforcement)
-- [ ] `WaitlistPanel` (auto-suggests matches when a slot frees)
-- [ ] Reminders queue structure (mock adapter in dev)
-- [ ] Role-specific Overview dashboards (`/overview`): Doctor view (Today strip, LiveQueueBoard, <=6 linked KPI cards, upcoming follow-ups, recent registrations, appointment/revenue charts, notifications) & Receptionist view (schedule, live queue, walk-in add, pending payments, waitlist — zero clinical data)
-- [ ] **Acceptance tests (Stage 3):**
-  - [ ] Concurrent bookings for the same `(doctorId, start)` slot: exactly one succeeds
-  - [ ] Cancelling frees slot immediately and surfaces waitlist suggestion
-  - [ ] Illegal status transitions are rejected by API
-  - [ ] Every Overview KPI card links to a filtered view whose count matches the DB list
+- [x] Model: `Appointments` + `bookingLocks` subcollection in Firestore with deterministic slot keys and transaction-based atomic double-booking & interval-overlap prevention
+- [x] Appointment state machine (`Pending` → `Confirmed` → `Checked In` → `In Consultation` → `Completed`; cancellations; `No Show`) enforced server-side with `appointmentHistory` audit entries
+- [x] Doctor Schedule & Availability (`/doctor/appointments`, `/doctor/availability`): 8 clickable KPI filters, Day/Week/Month/Agenda calendar, drag-to-reschedule with atomic lock swap, multi-shift hours, breaks, buffers, max daily caps, holidays/leave & conflict warnings
+- [x] `LiveQueueBoard` (`/appointments`, `/clinic/appointments`, `/overview`, `/clinic/dashboard`): live counts, token queue, one-click status transitions, Check-In/Call-Next/Complete/Remove (reason-required)
+- [x] `RescheduleDialog`, `CancelDialog` & Admin scheduling settings (`/settings`, `/clinic/settings` + live Firestore analytics & utilization reports)
+- [x] `WaitlistPanel` (auto-surfaces waiting entries when cancellation frees a slot)
+- [x] Consent-aware Reminders queue (`reminderJobs` subcollection with truthful `queued_pending_provider` / `blocked_no_consent` statuses when providers are unconnected)
+- [x] Role-specific scheduling views & live queue integration (`/appointments`, `/doctor/appointments`, `/overview` — zero clinical notes exposed to receptionist)
+- [x] **Acceptance tests (Stage 3):**
+  - [x] Concurrent bookings for the same `(doctorId, start)` slot: atomic transaction ensures exactly one succeeds
+  - [x] Cancelling frees slot lock immediately and surfaces waitlist suggestion
+  - [x] Illegal status transitions are rejected by API / state machine
+  - [x] Overview & Doctor KPI counts reconcile with underlying Firestore appointment records
 
 ---
 
@@ -159,8 +159,8 @@ Status legend:
 - [x] Public routes: `/`, `/doctors`, `/doctors/[slug]`, `/services`, `/services/[slug]`, `/book`, `/about`, `/contact`, `/login`, `/register` (pending: `/clinics/[slug]` & MongoDB backing)
 - [x] Find a Dermatologist directory UI with filters (location, specialization, consultation type, fee ceiling, name/clinic search; pending: live slot availability & language filter from DB)
 - [x] Credential guard: "Credentials verified" shown ONLY when `verificationStatus === 'verified'` with registration number on record; zero fabricated ratings/reviews
-- [ ] 8-step `BookingWizard` (`/book`) with server-side slot re-validation via unique index at confirmation (interactive 8-step preview UI ready; DB persistence & slot lock pending)
-- [ ] Patient Portal (`/portal`): mobile-first dashboard, Appointments (reschedule/cancel per policy), Prescriptions (PDF, shared only), Reports, Treatment progress (shared photos only), Bills & online balance payments, Messages, Profile, Consent & privacy manager (view/grant/revoke + data export/deletion request)
+- [x] 8-step `BookingWizard` (`/book`) with live Firestore catalog, doctor/branch filters, real availability computation, Indian mobile deduplication, waitlist option, and server-side atomic slot lock transaction at confirmation
+- [x] Patient Portal Appointments (`/portal/appointments` + linked in `/portal`): Upcoming, Pending, Completed, Cancelled, No Show tabs with details, reschedule within policy window, and cancel with lock release (remaining portal tabs — Prescriptions PDF, Reports, Bills — remain next)
 - [ ] **Acceptance tests (Stage 8):**
   - [ ] Patient sees only their own records marked `sharedWithPatient`
   - [ ] Booking as new patient runs duplicate check, creates `Patient` and `Pending` appointment
