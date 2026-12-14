@@ -25,10 +25,10 @@ export function TestimonialsSection() {
 
             <div className="shrink-0">
               <Link
-                href="/doctors"
+                href="/about"
                 className="inline-flex items-center rounded-[10px] border border-[#E6E2D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#1F2421] shadow-card hover:border-[#A9C3B0] hover:bg-[#F3F1EC]"
               >
-                Review Specialist Credentials
+                About Dr. Meera Patil
               </Link>
             </div>
           </div>

@@ -12,13 +12,18 @@ export function PublicFooter() {
               <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#1F4D3A] text-white">
                 <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
-              <span className="text-lg font-semibold tracking-tight text-white">
-                Dermacare
-              </span>
+              <div className="leading-tight">
+                <span className="block text-lg font-semibold tracking-tight text-white">
+                  Dermacare
+                </span>
+                <span className="block text-[11px] text-[#A9C3B0]">
+                  Dr. Meera Patil, MD Dermatology
+                </span>
+              </div>
             </Link>
             <p className="text-[13px] leading-relaxed text-[#A9C3B0]">
-              Dedicated dermatology platform connecting patients with verified
-              skin, hair, and scalp specialists across Indian clinics.
+              Dedicated single-clinic dermatology practice in Indiranagar,
+              Bengaluru offering evidence-based skin, hair, and scalp care.
             </p>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-[#E3EEE8]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#A9C3B0]" />
@@ -94,38 +99,38 @@ export function PublicFooter() {
             </ul>
           </div>
 
-          {/* Platform & Clinics */}
+          {/* Patients & Clinic Staff */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A9C3B0]">
-              Patients &amp; Clinics
+              Clinic &amp; Access
             </h3>
             <ul className="mt-4 space-y-2.5 text-[13px] text-[#E6E2D9]">
               <li>
-                <Link href="/doctors" className="hover:text-white">
-                  Find a Dermatologist
+                <Link href="/about" className="hover:text-white">
+                  About Dr. Meera Patil
+                </Link>
+              </li>
+              <li>
+                <Link href="/clinic-info" className="hover:text-white">
+                  Our Clinic (Indiranagar)
                 </Link>
               </li>
               <li>
                 <Link href="/book" className="hover:text-white">
-                  Book Appointment
+                  Book Consultation
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-white">
-                  About Dermacare
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-white">
-                  Contact Support
+                <Link href="/login" className="hover:text-white">
+                  Patient Login
                 </Link>
               </li>
               <li className="pt-1">
                 <Link
-                  href="/overview"
+                  href="/clinic/login"
                   className="inline-flex items-center rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1F4D3A]"
                 >
-                  Doctor &amp; Clinic Dashboard →
+                  Clinic Staff Login →
                 </Link>
               </li>
             </ul>
@@ -134,10 +139,10 @@ export function PublicFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#A9C3B0] sm:flex-row sm:items-center">
           <p>
-            © 2026 Dermacare. Medical content is educational and does not
-            replace an individual dermatologist consultation.
+            © 2026 Dermacare Skin &amp; Hair Clinic. Educational content does
+            not replace an individual medical consultation.
           </p>
-          <p>Demo clinic listings marked clearly until live onboarding.</p>
+          <p>Demo preview active until Firebase project credentials are connected.</p>
         </div>
       </div>
     </footer>

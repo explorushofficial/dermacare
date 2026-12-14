@@ -51,11 +51,11 @@ export default async function ServiceDetailPage({
                 Book Consultation
               </Link>
               <Link
-                href="/doctors"
+                href="/about"
                 className="inline-flex items-center gap-2 rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-5 py-2.5 text-sm font-semibold text-[#1F2421] hover:bg-[#F3F1EC]"
               >
                 <Stethoscope className="h-4 w-4 text-[#1F4D3A]" />
-                Find a Specialist
+                About Dr. Meera Patil
               </Link>
             </div>
           </header>
