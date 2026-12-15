@@ -1,16 +1,18 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { getSessionActor } from "@/lib/firebase/auth";
 import {
   SESSION_COOKIE_NAME,
   SINGLE_CLINIC_ID,
   type AuthenticatedUser,
+  type AuthRole,
 } from "./clinic-roles";
 
 export * from "./clinic-roles";
 
 function getSigningSecret(): string {
   const configured =
-    process.env.AUTH_SECRET || process.env.FIREBASE_ADMIN_PRIVATE_KEY;
+    process.env.AUTH_SECRET || process.env.FIREBASE_PRIVATE_KEY;
   if (configured && configured.length >= 16) {
     return configured;
   }
@@ -72,8 +74,37 @@ export function verifySessionToken(
   }
 }
 
+function mapDomainRoleToClinicRole(role: string): AuthRole {
+  switch (role) {
+    case "dermatologist":
+    case "assistant_doctor":
+      return "doctor";
+    case "clinic_admin":
+    case "super_admin":
+      return "clinicAdmin";
+    case "receptionist":
+      return "receptionist";
+    default:
+      return "patient";
+  }
+}
+
 export async function getServerSession(): Promise<AuthenticatedUser | null> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionToken(raw);
+  const localUser = verifySessionToken(raw);
+  if (localUser) return localUser;
+
+  const firebaseActor = await getSessionActor();
+  if (!firebaseActor) return null;
+
+  return {
+    uid: firebaseActor.userId,
+    clinicId: firebaseActor.clinicId,
+    role: mapDomainRoleToClinicRole(firebaseActor.role),
+    displayName: firebaseActor.displayName,
+    email: firebaseActor.email,
+    patientId: firebaseActor.patientId,
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  };
 }

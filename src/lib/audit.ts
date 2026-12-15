@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { UserRole } from "@/config/permissions";
 import { isFirebaseAdminConfigured } from "@/lib/env";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { COLLECTIONS, nowIso } from "@/lib/firebase/firestore";
+import { COLLECTIONS } from "@/lib/firebase/firestore";
 
 export interface AuditEntry {
   id: string;
@@ -31,27 +31,23 @@ export function createAuditEntry(
   };
 }
 
+/**
+ * Persists an append-only audit log record to Cloud Firestore `auditLogs`.
+ * Falls back to returning the structured AuditEntry only when Firestore is not configured in dev.
+ */
 export async function writeAuditLog(
   input: Omit<AuditEntry, "id" | "at">
 ): Promise<AuditEntry> {
-  const entry: AuditEntry = {
-    ...input,
-    id: `aud_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
-    at: nowIso(),
-  };
-
+  const entry = createAuditEntry(input);
   if (!isFirebaseAdminConfigured()) {
     return entry;
   }
 
-  try {
-    const db = getAdminDb();
-    const ref = db.collection(COLLECTIONS.auditLogs).doc();
-    const persisted = { ...entry, id: ref.id };
-    await ref.set(persisted);
-    return persisted;
-  } catch (err) {
-    console.error("[Dermacare audit] Failed to persist audit log:", err);
-    return entry;
-  }
+  const db = getAdminDb();
+  const docRef = db.collection(COLLECTIONS.auditLogs).doc(entry.id);
+  await docRef.set({
+    ...entry,
+    immutable: true,
+  });
+  return entry;
 }

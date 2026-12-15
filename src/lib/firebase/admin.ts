@@ -1,82 +1,93 @@
 import {
+  applicationDefault,
   cert,
-  getApp,
   getApps,
   initializeApp,
   type App,
-  type ServiceAccount,
 } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getStorage, type Storage } from "firebase-admin/storage";
-import { getEnv, isFirebaseAdminConfigured } from "@/lib/env";
+import { getEnv } from "@/lib/env";
 
-function parseServiceAccount(): ServiceAccount | null {
+let cachedApp: App | null = null;
+let cachedDb: Firestore | null = null;
+
+function resolveProjectId(): string | undefined {
   const env = getEnv();
-  if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    const parsed = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) as {
-      project_id?: string;
-      projectId?: string;
-      client_email?: string;
-      clientEmail?: string;
-      private_key?: string;
-      privateKey?: string;
-    };
-    return {
-      projectId: parsed.projectId ?? parsed.project_id,
-      clientEmail: parsed.clientEmail ?? parsed.client_email,
-      privateKey: (parsed.privateKey ?? parsed.private_key)?.replace(
-        /\\n/g,
-        "\n"
-      ),
-    };
-  }
-
-  const projectId =
-    env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  if (projectId && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
-    return {
-      projectId,
-      clientEmail: env.FIREBASE_CLIENT_EMAIL,
-      privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
-    };
-  }
-
-  return null;
+  return env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 }
 
 export function getAdminApp(): App {
-  if (getApps().length > 0) {
-    return getApp();
-  }
-  if (!isFirebaseAdminConfigured()) {
-    throw new Error(
-      "Firebase Admin credentials are not configured. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY."
-    );
+  if (cachedApp) return cachedApp;
+  const existing = getApps();
+  if (existing.length > 0) {
+    cachedApp = existing[0]!;
+    return cachedApp;
   }
 
   const env = getEnv();
-  const projectId =
-    env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  const projectId = resolveProjectId();
   const storageBucket =
     env.FIREBASE_STORAGE_BUCKET || env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-  const serviceAccount = parseServiceAccount();
 
-  if (serviceAccount) {
-    return initializeApp({
-      credential: cert(serviceAccount),
+  if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const raw = env.FIREBASE_SERVICE_ACCOUNT_JSON.trim().startsWith("{")
+      ? env.FIREBASE_SERVICE_ACCOUNT_JSON
+      : Buffer.from(env.FIREBASE_SERVICE_ACCOUNT_JSON, "base64").toString("utf8");
+    const parsed = JSON.parse(raw) as {
+      project_id?: string;
+      client_email?: string;
+      private_key?: string;
+    };
+    cachedApp = initializeApp({
+      credential: cert({
+        projectId: parsed.project_id ?? projectId,
+        clientEmail: parsed.client_email,
+        privateKey: parsed.private_key?.replace(/\\n/g, "\n"),
+      }),
+      projectId: parsed.project_id ?? projectId,
+      storageBucket,
+    });
+    return cachedApp;
+  }
+
+  if (env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY && projectId) {
+    cachedApp = initializeApp({
+      credential: cert({
+        projectId,
+        clientEmail: env.FIREBASE_CLIENT_EMAIL,
+        privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+      }),
       projectId,
       storageBucket,
     });
+    return cachedApp;
   }
 
-  return initializeApp({
+  if (
+    env.FIRESTORE_EMULATOR_HOST ||
+    env.FIREBASE_AUTH_EMULATOR_HOST ||
+    env.FIREBASE_STORAGE_EMULATOR_HOST
+  ) {
+    cachedApp = initializeApp({
+      projectId: projectId || "dermacare-local",
+      storageBucket: storageBucket || "dermacare-local.appspot.com",
+    });
+    return cachedApp;
+  }
+
+  cachedApp = initializeApp({
+    credential: applicationDefault(),
     projectId,
     storageBucket,
   });
+  return cachedApp;
 }
 
-let cachedDb: Firestore | null = null;
+export function getAdminAuth(): Auth {
+  return getAuth(getAdminApp());
+}
 
 export function getAdminDb(): Firestore {
   if (cachedDb) return cachedDb;
@@ -84,14 +95,10 @@ export function getAdminDb(): Firestore {
   try {
     db.settings({ ignoreUndefinedProperties: true });
   } catch {
-    // ignore if already initialized
+    // Ignore if settings were already applied on hot reload
   }
   cachedDb = db;
-  return db;
-}
-
-export function getAdminAuth(): Auth {
-  return getAuth(getAdminApp());
+  return cachedDb;
 }
 
 export function getAdminStorage(): Storage {

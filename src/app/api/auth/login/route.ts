@@ -6,15 +6,18 @@ import {
   type AuthRole,
 } from "@/lib/clinic-auth";
 
+const StaffRoleSchema = z.enum(["doctor", "receptionist", "clinicAdmin"]);
+type StaffAuthRole = z.infer<typeof StaffRoleSchema>;
+
 const LoginBodySchema = z.object({
-  role: z.enum(["doctor", "receptionist", "clinicAdmin", "patient"]),
+  role: z.string(),
   email: z.string().email().optional(),
   password: z.string().optional(),
 });
 
 const ROLE_USERS: Record<
-  AuthRole,
-  { uid: string; displayName: string; email: string; patientId?: string }
+  StaffAuthRole,
+  { uid: string; displayName: string; email: string }
 > = {
   doctor: {
     uid: "staff_dr_meera_patil",
@@ -31,12 +34,6 @@ const ROLE_USERS: Record<
     displayName: "Raghavendra Iyer (Clinic Admin)",
     email: "admin@dermacare.in",
   },
-  patient: {
-    uid: "pat_user_kavya",
-    displayName: "Kavya Nair",
-    email: "kavya.nair@example.in",
-    patientId: "pat_1",
-  },
 };
 
 export async function POST(request: Request) {
@@ -50,21 +47,41 @@ export async function POST(request: Request) {
       );
     }
 
-    const baseUser = ROLE_USERS[parsed.data.role];
+    if (parsed.data.role === "patient") {
+      return NextResponse.json(
+        {
+          error: {
+            code: "PATIENT_FIREBASE_REQUIRED",
+            message:
+              "Patient login is separate and requires Firebase Authentication at /login.",
+          },
+        },
+        { status: 403 }
+      );
+    }
+
+    const staffRoleParsed = StaffRoleSchema.safeParse(parsed.data.role);
+    if (!staffRoleParsed.success) {
+      return NextResponse.json(
+        { error: { code: "INVALID_ROLE", message: "Unsupported staff role" } },
+        { status: 400 }
+      );
+    }
+
+    const staffRole = staffRoleParsed.data;
+    const baseUser = ROLE_USERS[staffRole];
     const token = createSessionToken({
       uid: baseUser.uid,
-      role: parsed.data.role,
+      role: staffRole as AuthRole,
       displayName: baseUser.displayName,
       email: parsed.data.email || baseUser.email,
-      patientId: baseUser.patientId,
     });
 
     const res = NextResponse.json({
       data: {
-        role: parsed.data.role,
+        role: staffRole,
         displayName: baseUser.displayName,
         email: parsed.data.email || baseUser.email,
-        patientId: baseUser.patientId,
       },
     });
 
