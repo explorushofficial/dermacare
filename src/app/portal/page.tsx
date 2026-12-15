@@ -1,4 +1,5 @@
 import React, { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { SkinPassportClient } from "@/components/portal/SkinPassportClient";
 import { PublicFooter } from "@/components/public/PublicFooter";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/repositories/passport";
 
 async function PatientPortalGate() {
+  await io();
   const actor = await getSessionActor();
   if (!actor) {
     redirect("/login");
