@@ -136,7 +136,7 @@ export function LiveQueueBoard({ branchId }: { branchId?: string }) {
             </p>
           </div>
           <Link
-            href="/clinic/login?next=/appointments"
+            href="/clinic/login?next=/clinic/appointments"
             className="rounded-[9px] bg-[#1F4D3A] px-3.5 py-2 text-xs font-semibold text-white"
           >
             Staff Sign In

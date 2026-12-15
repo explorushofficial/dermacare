@@ -1,22 +1,25 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { ServiceCard } from "@/components/public/ServiceCard";
 import { DERMATOLOGY_SERVICES } from "@/data/public-site";
 import { cn } from "@/utils/cn";
 
 export function ServicesDirectoryClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialCategory = searchParams.get("category");
+  const paramCategory = searchParams.get("category");
+  const category: "all" | "skin" | "hair" =
+    paramCategory === "skin" || paramCategory === "hair" ? paramCategory : "all";
 
-  const [category, setCategory] = useState<"all" | "skin" | "hair">(
-    initialCategory === "skin" || initialCategory === "hair"
-      ? initialCategory
-      : "all"
-  );
   const [query, setQuery] = useState("");
+
+  const handleSelectCategory = (next: "all" | "skin" | "hair") => {
+    const href = next === "all" ? "/services" : `/services?category=${next}`;
+    router.replace(href, { scroll: false });
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -44,7 +47,7 @@ export function ServicesDirectoryClient() {
             <button
               key={tab.key}
               type="button"
-              onClick={() => setCategory(tab.key)}
+              onClick={() => handleSelectCategory(tab.key)}
               className={cn(
                 "rounded-[8px] px-3.5 py-1.5 text-xs font-semibold transition-colors",
                 category === tab.key

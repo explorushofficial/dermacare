@@ -1,10 +1,10 @@
-import { AppShell } from "@/components/layout/AppShell";
+import { ClinicProtectedWrapper } from "@/components/clinic/ClinicProtectedWrapper";
 import { DoctorAvailabilityClient } from "@/components/doctor/DoctorAvailabilityClient";
 
 export default function DoctorAvailabilityPage() {
   return (
-    <AppShell>
+    <ClinicProtectedWrapper featureKey="availability">
       <DoctorAvailabilityClient />
-    </AppShell>
+    </ClinicProtectedWrapper>
   );
 }

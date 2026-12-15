@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AppShell } from "@/components/layout/AppShell";
+import { ClinicProtectedWrapper } from "@/components/clinic/ClinicProtectedWrapper";
 import { ConsultationWorkspaceClient } from "@/components/consultations/ConsultationWorkspaceClient";
 
 async function ConsultationContent({
@@ -9,9 +9,9 @@ async function ConsultationContent({
 }) {
   const { appointmentId } = await params;
   return (
-    <AppShell>
+    <ClinicProtectedWrapper featureKey="consultations">
       <ConsultationWorkspaceClient appointmentId={appointmentId} />
-    </AppShell>
+    </ClinicProtectedWrapper>
   );
 }
 

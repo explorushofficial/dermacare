@@ -1,10 +1,5 @@
-import { AppShell } from "@/components/layout/AppShell";
-import { ReceptionAppointmentsClient } from "@/components/scheduling/ReceptionAppointmentsClient";
+import { redirect } from "next/navigation";
 
-export default function AppointmentsPage() {
-  return (
-    <AppShell>
-      <ReceptionAppointmentsClient />
-    </AppShell>
-  );
+export default function AppointmentsRedirectPage() {
+  redirect("/clinic/appointments");
 }

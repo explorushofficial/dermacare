@@ -262,6 +262,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   patient: [
     "appointment:read",
+    "appointment:view",
+    "appointment:book",
+    "appointment:cancel",
+    "appointment:reschedule",
+    "availability:view",
     "billing:read",
     "photo:read",
     "routine:read",

@@ -1,22 +1,75 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, ShieldCheck, Sparkles, X } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  CalendarCheck2,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  X,
+} from "lucide-react";
 import { cn } from "@/utils/cn";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "About Dr. Meera Patil", href: "/about" },
+  { label: "Skin Care", href: "/services?category=skin" },
+  { label: "Hair Care", href: "/services?category=hair" },
+  { label: "About Doctor", href: "/about" },
   { label: "Our Clinic", href: "/clinic-info" },
-  { label: "Skin Treatments", href: "/services?category=skin" },
-  { label: "Hair Treatments", href: "/services?category=hair" },
+  { label: "Contact", href: "/contact" },
 ];
+
+function isNavLinkActive(
+  pathname: string,
+  categoryParam: string | null,
+  href: string
+): boolean {
+  const [baseHref, queryPart] = href.split("?");
+  if (baseHref === "/") return pathname === "/";
+  if (queryPart && baseHref === "/services") {
+    const targetCategory = new URLSearchParams(queryPart).get("category");
+    return pathname === "/services" && categoryParam === targetCategory;
+  }
+  return pathname === baseHref || pathname.startsWith(`${baseHref}/`);
+}
+
+function DesktopNavLinks({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get("category");
+
+  return (
+    <nav
+      aria-label="Primary website navigation"
+      className="hidden items-center gap-1 lg:flex"
+    >
+      {NAV_LINKS.map((link) => {
+        const isActive = isNavLinkActive(pathname, categoryParam, link.href);
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            className={cn(
+              "rounded-[8px] px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap",
+              isActive
+                ? "bg-[#E3EEE8] text-[#1F4D3A]"
+                : "text-[#5E6661] hover:bg-[#F3F1EC] hover:text-[#1F2421]"
+            )}
+          >
+            {link.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 export function PublicNavbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const inPortal = pathname.startsWith("/portal");
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E2D9] bg-[#FAF8F4]/95 backdrop-blur-md">
@@ -40,49 +93,75 @@ export function PublicNavbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav
-          aria-label="Primary website navigation"
-          className="hidden items-center gap-1 xl:flex"
+        <Suspense
+          fallback={
+            <nav className="hidden items-center gap-1 lg:flex">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-[8px] px-2.5 py-1.5 text-[13px] font-medium text-[#5E6661] whitespace-nowrap"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          }
         >
-          {NAV_LINKS.map((link) => {
-            const baseHref = link.href.split("?")[0];
-            const isActive =
-              baseHref === "/"
-                ? pathname === "/"
-                : pathname === baseHref || pathname.startsWith(`${baseHref}/`);
-
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "rounded-[8px] px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap",
-                  isActive
-                    ? "bg-[#E3EEE8] text-[#1F4D3A]"
-                    : "text-[#5E6661] hover:bg-[#F3F1EC] hover:text-[#1F2421]"
-                )}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
+          <DesktopNavLinks pathname={pathname} />
+        </Suspense>
 
         {/* Actions */}
         <div className="hidden items-center gap-2 lg:flex">
-          <Link
-            href="/clinic/login"
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-[#F3F1EC] px-3 py-2 text-[12.5px] font-semibold text-[#1F4D3A] transition-colors hover:border-[#A9C3B0] hover:bg-[#E3EEE8] whitespace-nowrap"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Clinic Staff Login
-          </Link>
-          <Link
-            href="/login"
-            className="rounded-[10px] border border-[#E6E2D9] bg-white px-3 py-2 text-[12.5px] font-medium text-[#1F2421] transition-colors hover:border-[#A9C3B0] hover:bg-[#F3F1EC] whitespace-nowrap"
-          >
-            Patient Login
-          </Link>
+          {inPortal ? (
+            <>
+              <Link
+                href="/portal"
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-2 text-[12.5px] font-semibold transition-colors whitespace-nowrap",
+                  pathname === "/portal"
+                    ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                    : "border-[#E6E2D9] bg-white text-[#1F2421] hover:bg-[#F3F1EC]"
+                )}
+              >
+                <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Skin Passport
+              </Link>
+              <Link
+                href="/portal/appointments"
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-2 text-[12.5px] font-semibold transition-colors whitespace-nowrap",
+                  pathname.startsWith("/portal/appointments")
+                    ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                    : "border-[#E6E2D9] bg-white text-[#1F2421] hover:bg-[#F3F1EC]"
+                )}
+              >
+                <CalendarCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+                My Appointments
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/clinic/login"
+                className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-[#F3F1EC] px-3 py-2 text-[12.5px] font-semibold text-[#1F4D3A] transition-colors hover:border-[#A9C3B0] hover:bg-[#E3EEE8] whitespace-nowrap"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Clinic Staff
+              </Link>
+              <Link
+                href="/portal"
+                className={cn(
+                  "rounded-[10px] border px-3 py-2 text-[12.5px] font-medium transition-colors whitespace-nowrap",
+                  pathname === "/login" || pathname === "/register"
+                    ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                    : "border-[#E6E2D9] bg-white text-[#1F2421] hover:border-[#A9C3B0] hover:bg-[#F3F1EC]"
+                )}
+              >
+                Patient Portal
+              </Link>
+            </>
+          )}
           <Link
             href="/book"
             className="rounded-[10px] bg-[#1F4D3A] px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-card transition-colors hover:bg-[#183D2E] whitespace-nowrap"
@@ -119,20 +198,41 @@ export function PublicNavbar() {
             ))}
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-[#F3F1EC] pt-4">
-            <Link
-              href="/clinic/login"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-[10px] border border-[#A9C3B0] bg-[#E3EEE8] px-4 py-2.5 text-center text-sm font-semibold text-[#1F4D3A]"
-            >
-              Clinic Staff Login
-            </Link>
-            <Link
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-4 py-2.5 text-center text-sm font-medium text-[#1F2421]"
-            >
-              Patient Login
-            </Link>
+            {inPortal ? (
+              <>
+                <Link
+                  href="/portal"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-[10px] border border-[#A9C3B0] bg-[#E3EEE8] px-4 py-2.5 text-center text-sm font-semibold text-[#1F4D3A]"
+                >
+                  Skin Passport
+                </Link>
+                <Link
+                  href="/portal/appointments"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-4 py-2.5 text-center text-sm font-medium text-[#1F2421]"
+                >
+                  My Appointments
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/clinic/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-[10px] border border-[#A9C3B0] bg-[#E3EEE8] px-4 py-2.5 text-center text-sm font-semibold text-[#1F4D3A]"
+                >
+                  Clinic Staff Login
+                </Link>
+                <Link
+                  href="/portal"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-4 py-2.5 text-center text-sm font-medium text-[#1F2421]"
+                >
+                  Patient Portal
+                </Link>
+              </>
+            )}
             <Link
               href="/book"
               onClick={() => setMobileOpen(false)}

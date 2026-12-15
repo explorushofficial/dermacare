@@ -360,7 +360,7 @@ export function ReceptionAppointmentsClient() {
             <AlertCircle className="h-4 w-4 shrink-0" />
             {error}
           </span>
-          <Link href="/clinic/login?next=/appointments" className="font-semibold underline">
+          <Link href="/clinic/login?next=/clinic/appointments" className="font-semibold underline">
             Staff Login
           </Link>
         </div>

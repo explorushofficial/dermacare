@@ -128,35 +128,39 @@ export function ClinicDashboardView() {
           </div>
         </Link>
 
-        <Link
-          href="/doctor/appointments"
-          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
-        >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
-            <Stethoscope className="h-4.5 w-4.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#1F2421]">Doctor Calendar</p>
-            <p className="text-[11px] text-[#5E6661] truncate">
-              Day/week calendar &amp; consultations
-            </p>
-          </div>
-        </Link>
+        {(session.role === "doctor" || session.role === "clinicAdmin") && (
+          <Link
+            href="/doctor/appointments"
+            className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+              <Stethoscope className="h-4.5 w-4.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#1F2421]">Doctor Calendar</p>
+              <p className="text-[11px] text-[#5E6661] truncate">
+                Day/week calendar &amp; consultations
+              </p>
+            </div>
+          </Link>
+        )}
 
-        <Link
-          href="/doctor/availability"
-          className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
-        >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
-            <Clock className="h-4.5 w-4.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#1F2421]">Hours &amp; Leave</p>
-            <p className="text-[11px] text-[#5E6661] truncate">
-              Consultation hours, breaks &amp; leave
-            </p>
-          </div>
-        </Link>
+        {(session.role === "doctor" || session.role === "clinicAdmin") && (
+          <Link
+            href="/doctor/availability"
+            className="flex items-center gap-3 rounded-[14px] border border-[#E6E2D9] bg-white p-3.5 shadow-card transition hover:border-[#1F4D3A]"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
+              <Clock className="h-4.5 w-4.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#1F2421]">Hours &amp; Leave</p>
+              <p className="text-[11px] text-[#5E6661] truncate">
+                Consultation hours, breaks &amp; leave
+              </p>
+            </div>
+          </Link>
+        )}
 
         <Link
           href="/clinic/patients"

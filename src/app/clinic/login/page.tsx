@@ -73,6 +73,7 @@ function ClinicLoginInner() {
       const allowedTarget =
         nextPath.startsWith("/clinic") ||
         nextPath.startsWith("/doctor") ||
+        nextPath.startsWith("/consultations") ||
         nextPath.startsWith("/appointments");
       router.push(allowedTarget ? nextPath : "/clinic/dashboard");
       router.refresh();

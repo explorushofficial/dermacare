@@ -19,16 +19,21 @@ export function isClinicStaffRole(role: AuthRole): role is ClinicStaffRole {
   return role === "doctor" || role === "receptionist" || role === "clinicAdmin";
 }
 
+export type ClinicFeatureKey =
+  | "dashboard"
+  | "patients"
+  | "appointments"
+  | "doctor-calendar"
+  | "consultations"
+  | "availability"
+  | "skin-journey"
+  | "routine-crm"
+  | "drop-off-radar"
+  | "settings";
+
 export function canAccessClinicFeature(
   role: AuthRole,
-  feature:
-    | "dashboard"
-    | "patients"
-    | "appointments"
-    | "skin-journey"
-    | "routine-crm"
-    | "drop-off-radar"
-    | "settings"
+  feature: ClinicFeatureKey
 ): boolean {
   if (!isClinicStaffRole(role)) return false;
   switch (feature) {
@@ -37,11 +42,14 @@ export function canAccessClinicFeature(
     case "appointments":
     case "drop-off-radar":
       return true;
+    case "doctor-calendar":
+    case "availability":
+    case "settings":
+      return role === "clinicAdmin" || role === "doctor";
+    case "consultations":
     case "skin-journey":
     case "routine-crm":
       return role === "doctor";
-    case "settings":
-      return role === "clinicAdmin" || role === "doctor";
     default:
       return false;
   }

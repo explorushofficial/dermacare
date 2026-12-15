@@ -78,56 +78,9 @@ function PatientLoginInner() {
       return;
     }
 
-    if (!isClientFirebaseReady()) {
-      setError(
-        "Firebase Web SDK environment variables are not configured. Use Demo Patient Preview below."
-      );
-      return;
-    }
-
     setLoading(true);
     setError(null);
-    setMessage(null);
-    try {
-      const cred = await signInWithEmailAndPassword(
-        getClientAuth(),
-        parsed.data.email,
-        parsed.data.password
-      );
-      const idToken = await cred.user.getIdToken();
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      });
-      const json = (await res.json()) as {
-        data?: { role?: string };
-        error?: { message?: string };
-      };
-      if (!res.ok) {
-        setError(json.error?.message ?? "Unable to establish session.");
-        return;
-      }
-      router.push(
-        json.data?.role && json.data.role !== "patient"
-          ? "/clinic/dashboard"
-          : "/portal"
-      );
-      router.refresh();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      setError(
-        msg.includes("auth/invalid-credential")
-          ? "Invalid email or password. Register a new Patient Account or use Demo Preview below."
-          : msg || "Firebase authentication failed."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoPatient = async () => {
-    setLoading(true);
+    setInfoMsg(null);
     try {
       const auth = getClientAuth();
       const cred = await signInWithEmailAndPassword(
@@ -154,13 +107,13 @@ function PatientLoginInner() {
         );
       }
 
-      if (json.actor?.role !== "patient") {
+      if (json.actor?.role && json.actor.role !== "patient") {
         await signOut(auth).catch(() => undefined);
         await fetch("/api/auth/logout", { method: "POST" }).catch(
           () => undefined
         );
         setError(
-          "This account belongs to clinic staff. Please sign in separately through Clinic Staff Login (/clinic/login)."
+          "This account belongs to clinic staff. Please sign in through Clinic Staff Login (/clinic/login)."
         );
         return;
       }
@@ -255,7 +208,6 @@ function PatientLoginInner() {
                   type="email"
                   required
                   value={email}
-                  placeholder="you@example.in"
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="patient@example.in"
                   className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4D3A] focus:bg-white focus:outline-none"
@@ -280,7 +232,6 @@ function PatientLoginInner() {
                   type="password"
                   required
                   value={password}
-                  placeholder="••••••••"
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4D3A] focus:bg-white focus:outline-none"

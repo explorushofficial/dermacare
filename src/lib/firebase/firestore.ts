@@ -46,6 +46,8 @@ export const COLLECTIONS = {
   // Feature 06 — Skin Passport
   prescriptions: "prescriptions",
   clinicMessages: "clinicMessages",
+  // Operational health check
+  healthCheck: "healthCheck",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

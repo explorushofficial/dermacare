@@ -1,10 +1,5 @@
-import { AppShell } from "@/components/layout/AppShell";
-import { DashboardOverview } from "@/components/dashboard/DashboardOverview";
+import { redirect } from "next/navigation";
 
-export default function ClinicOverviewPage() {
-  return (
-    <AppShell>
-      <DashboardOverview />
-    </AppShell>
-  );
+export default function OverviewRedirectPage() {
+  redirect("/clinic/dashboard");
 }

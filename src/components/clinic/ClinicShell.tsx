@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Calendar,
+  CalendarClock,
+  CalendarDays,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -18,26 +20,21 @@ import {
   Settings,
   ShieldAlert,
   Sparkles,
+  Stethoscope,
   SunMoon,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { canAccessClinicFeature } from "@/lib/clinic-roles";
+import {
+  canAccessClinicFeature,
+  type ClinicFeatureKey,
+} from "@/lib/clinic-roles";
 import { cn } from "@/utils/cn";
 import { useClinicState } from "./ClinicStateProvider";
 
-type FeatureKey =
-  | "dashboard"
-  | "patients"
-  | "appointments"
-  | "skin-journey"
-  | "routine-crm"
-  | "drop-off-radar"
-  | "settings";
-
 interface ClinicNavItem {
-  key: FeatureKey;
+  key: ClinicFeatureKey;
   label: string;
   href: string;
   icon: LucideIcon;
@@ -58,9 +55,27 @@ const CLINIC_SIDEBAR_ITEMS: ClinicNavItem[] = [
   },
   {
     key: "appointments",
-    label: "Appointments",
+    label: "Queue & Desk",
     href: "/clinic/appointments",
     icon: Calendar,
+  },
+  {
+    key: "doctor-calendar",
+    label: "Doctor Calendar",
+    href: "/doctor/appointments",
+    icon: CalendarDays,
+  },
+  {
+    key: "consultations",
+    label: "Consultations",
+    href: "/consultations",
+    icon: Stethoscope,
+  },
+  {
+    key: "availability",
+    label: "Availability",
+    href: "/doctor/availability",
+    icon: CalendarClock,
   },
   {
     key: "skin-journey",
@@ -98,7 +113,7 @@ export function ClinicShell({
   featureKey,
   children,
 }: {
-  featureKey: FeatureKey;
+  featureKey: ClinicFeatureKey;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -299,10 +314,50 @@ export function ClinicShell({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
-              <span className="hidden sm:inline-flex items-center rounded-full border border-[#A9C3B0] bg-[#E3EEE8] px-2.5 py-1 text-xs font-semibold text-[#1F4D3A]">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <span className="hidden md:inline-flex items-center rounded-full border border-[#A9C3B0] bg-[#E3EEE8] px-2.5 py-1 text-xs font-semibold text-[#1F4D3A]">
                 {ROLE_DISPLAY[session.role] ?? session.role}
               </span>
+              <Link
+                href="/clinic/appointments"
+                className={cn(
+                  "hidden sm:inline-flex items-center gap-1 rounded-[10px] border px-3 py-1.5 text-xs font-medium transition-colors",
+                  pathname.startsWith("/clinic/appointments")
+                    ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                    : "border-[#E6E2D9] bg-[#FAF8F4] text-[#1F2421] hover:bg-[#F3F1EC]"
+                )}
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                Queue
+              </Link>
+              {canAccessClinicFeature(session.role, "doctor-calendar") && (
+                <Link
+                  href="/doctor/appointments"
+                  className={cn(
+                    "hidden lg:inline-flex items-center gap-1 rounded-[10px] border px-3 py-1.5 text-xs font-medium transition-colors",
+                    pathname.startsWith("/doctor/appointments")
+                      ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                      : "border-[#E6E2D9] bg-[#FAF8F4] text-[#1F2421] hover:bg-[#F3F1EC]"
+                  )}
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  Calendar
+                </Link>
+              )}
+              {canAccessClinicFeature(session.role, "consultations") && (
+                <Link
+                  href="/consultations"
+                  className={cn(
+                    "hidden xl:inline-flex items-center gap-1 rounded-[10px] border px-3 py-1.5 text-xs font-medium transition-colors",
+                    pathname.startsWith("/consultations")
+                      ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                      : "border-[#E6E2D9] bg-[#FAF8F4] text-[#1F2421] hover:bg-[#F3F1EC]"
+                  )}
+                >
+                  <Stethoscope className="h-3.5 w-3.5" />
+                  Consultations
+                </Link>
+              )}
               <Link
                 href="/"
                 className="inline-flex items-center gap-1 rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-3 py-1.5 text-xs font-medium text-[#1F2421] hover:bg-[#F3F1EC]"

@@ -141,7 +141,7 @@ export function ConsultationWorkspaceClient({
               Doctor Calendar
             </Link>
             <span className="text-[#E6E2D9]">|</span>
-            <Link href="/appointments" className="text-[#5E6661] hover:underline">
+            <Link href="/clinic/appointments" className="text-[#5E6661] hover:underline">
               Clinic Queue
             </Link>
           </div>
@@ -207,10 +207,10 @@ export function ConsultationWorkspaceClient({
             </div>
             {appt?.patientId && (
               <Link
-                href={`/patients/${appt.patientId}`}
+                href="/clinic/patients"
                 className="text-xs font-semibold text-[#1F4D3A] hover:underline"
               >
-                Full Profile &rarr;
+                Patient Directory &rarr;
               </Link>
             )}
           </div>
