@@ -70,7 +70,11 @@ function ClinicLoginInner() {
         setError("Authentication failed. Please retry.");
         return;
       }
-      router.push(nextPath.startsWith("/clinic") ? nextPath : "/clinic/dashboard");
+      const allowedTarget =
+        nextPath.startsWith("/clinic") ||
+        nextPath.startsWith("/doctor") ||
+        nextPath.startsWith("/appointments");
+      router.push(allowedTarget ? nextPath : "/clinic/dashboard");
       router.refresh();
     } catch {
       setError("Network error while signing in.");

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { UserRole } from "@/config/permissions";
 import { isFirebaseAdminConfigured } from "@/lib/env";
 import { getAdminDb } from "@/lib/firebase/admin";
@@ -25,7 +26,7 @@ export function createAuditEntry(
 ): AuditEntry {
   return {
     ...input,
-    id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: `aud_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
     at: new Date().toISOString(),
   };
 }

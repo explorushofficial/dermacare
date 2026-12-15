@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "verify:env": "tsx scripts/verify-firebase-env.ts",
+    "verify:firebase": "tsx scripts/test-firebase-connection.ts",
+    "verify:scheduling": "tsx scripts/test-scheduling-e2e.ts",
+    "test": "tsx --test tests/foundation.test.ts tests/clinic-features.test.ts tests/firebase-connection.test.ts tests/scheduling.test.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
