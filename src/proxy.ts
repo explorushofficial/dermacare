@@ -4,11 +4,19 @@ import { SESSION_COOKIE_NAME } from "@/lib/clinic-roles";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   if (pathname.startsWith("/clinic") && pathname !== "/clinic/login") {
-    const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {
       const loginUrl = new URL("/clinic/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
+  if (pathname.startsWith("/portal")) {
+    if (!token) {
+      const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -18,5 +26,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/clinic/:path*"],
+  matcher: ["/clinic/:path*", "/portal/:path*"],
 };

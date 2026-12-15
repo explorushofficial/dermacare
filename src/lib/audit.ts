@@ -1,4 +1,7 @@
 import type { UserRole } from "@/config/permissions";
+import { isFirebaseAdminConfigured } from "@/lib/env";
+import { getAdminDb } from "@/lib/firebase/admin";
+import { COLLECTIONS } from "@/lib/firebase/firestore";
 
 export interface AuditEntry {
   id: string;
@@ -11,6 +14,8 @@ export interface AuditEntry {
   entityId: string;
   summary: string;
   patientId?: string;
+  reason?: string;
+  metadata?: Record<string, unknown>;
   at: string;
   isDemo?: boolean;
 }
@@ -23,4 +28,25 @@ export function createAuditEntry(
     id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     at: new Date().toISOString(),
   };
+}
+
+/**
+ * Persists an append-only audit log record to Cloud Firestore `auditLogs`.
+ * Falls back to returning the structured AuditEntry only when Firestore is not configured in dev.
+ */
+export async function writeAuditLog(
+  input: Omit<AuditEntry, "id" | "at">
+): Promise<AuditEntry> {
+  const entry = createAuditEntry(input);
+  if (!isFirebaseAdminConfigured()) {
+    return entry;
+  }
+
+  const db = getAdminDb();
+  const docRef = db.collection(COLLECTIONS.auditLogs).doc(entry.id);
+  await docRef.set({
+    ...entry,
+    immutable: true,
+  });
+  return entry;
 }

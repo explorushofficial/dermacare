@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function membershipDocId(uid, clinicId) {
+      return uid + '__' + clinicId;
+    }
+
+    function hasActiveMembership(clinicId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/clinicMemberships/$(membershipDocId(request.auth.uid, clinicId))) &&
+        get(/databases/$(database)/documents/clinicMemberships/$(membershipDocId(request.auth.uid, clinicId))).data.status == 'active' &&
+        get(/databases/$(database)/documents/clinicMemberships/$(membershipDocId(request.auth.uid, clinicId))).data.deletedAt == null;
+    }
+
+    function memberRole(clinicId) {
+      return get(/databases/$(database)/documents/clinicMemberships/$(membershipDocId(request.auth.uid, clinicId))).data.role;
+    }
+
+    function memberPatientId(clinicId) {
+      return get(/databases/$(database)/documents/clinicMemberships/$(membershipDocId(request.auth.uid, clinicId))).data.patientId;
+    }
+
+    function isClinicalStaff(clinicId) {
+      return hasActiveMembership(clinicId) &&
+        memberRole(clinicId) in ['dermatologist', 'assistant_doctor', 'therapist'];
+    }
+
+    function isDoctor(clinicId) {
+      return hasActiveMembership(clinicId) &&
+        memberRole(clinicId) in ['dermatologist', 'assistant_doctor'];
+    }
+
+    function isOwnPatient(clinicId, patientId) {
+      return hasActiveMembership(clinicId) &&
+        memberRole(clinicId) == 'patient' &&
+        memberPatientId(clinicId) == patientId;
+    }
+
+    // Users can only read their own user profile; server manages writes
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // Memberships can be read only by the owning user; server manages writes
+    match /clinicMemberships/{membershipId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /clinics/{clinicId} {
+      allow read: if hasActiveMembership(clinicId);
+      allow write: if false;
+    }
+
+    match /branches/{branchId} {
+      allow read: if hasActiveMembership(resource.data.clinicId);
+      allow write: if false;
+    }
+
+    match /doctors/{doctorId} {
+      allow read: if hasActiveMembership(resource.data.clinicId);
+      allow write: if false;
+    }
+
+    // Patients: clinic staff or the patient themselves
+    match /patients/{patientId} {
+      allow read: if hasActiveMembership(resource.data.clinicId) &&
+        (memberRole(resource.data.clinicId) != 'patient' ||
+         memberPatientId(resource.data.clinicId) == patientId);
+      allow write: if false;
+    }
+
+    // Clinical photos: clinical staff in clinic, or patient ONLY if approved & sharedWithPatient
+    match /clinicalPhotos/{photoId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.approvalStatus == 'approved' &&
+         resource.data.sharedWithPatient == true &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /photoComparisons/{comparisonId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.approvedForPatient == true &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /clinicalObservations/{obsId} {
+      allow read: if isDoctor(resource.data.clinicId);
+      allow write: if false;
+    }
+
+    match /anatomicalMapRecords/{recId} {
+      allow read: if isDoctor(resource.data.clinicId);
+      allow write: if false;
+    }
+
+    match /consentRecords/{consentId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        isOwnPatient(resource.data.clinicId, resource.data.patientId);
+      allow write: if false;
+    }
+
+    // Feature 02: Routines — patient reads ONLY published routines
+    match /skincareRoutines/{routineId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.status == 'published' &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /routineCompletions/{completionId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        isOwnPatient(resource.data.clinicId, resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /productUsages/{usageId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        isOwnPatient(resource.data.clinicId, resource.data.patientId);
+      allow write: if false;
+    }
+
+    // Feature 03: Treatment Packages & Drop-Off Radar (internal notes never readable by patients)
+    match /treatmentPackages/{pkgId} {
+      allow read: if isClinicalStaff(resource.data.clinicId) ||
+        isOwnPatient(resource.data.clinicId, resource.data.patientId);
+      allow write: if false;
+    }
+
+    match /treatmentSessions/{sessionId} {
+      allow read: if isDoctor(resource.data.clinicId) ||
+        (isClinicalStaff(resource.data.clinicId) &&
+         (resource.data.assignedTherapistId == null ||
+          resource.data.assignedTherapistId == request.auth.uid));
+      allow write: if false;
+    }
+
+    match /followUpTasks/{taskId} {
+      allow read: if hasActiveMembership(resource.data.clinicId) &&
+        memberRole(resource.data.clinicId) != 'patient';
+      allow write: if false;
+    }
+
+    // Feature 06: Patient-visible prescriptions & messages
+    match /prescriptions/{rxId} {
+      allow read: if isDoctor(resource.data.clinicId) ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.status == 'issued' &&
+         resource.data.sharedWithPatient == true &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /clinicMessages/{msgId} {
+      allow read: if (hasActiveMembership(resource.data.clinicId) &&
+         memberRole(resource.data.clinicId) != 'patient') ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.visibleToPatient == true &&
+         resource.data.isInternalNote == false &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /appointments/{aptId} {
+      allow read: if (hasActiveMembership(resource.data.clinicId) &&
+         memberRole(resource.data.clinicId) != 'patient') ||
+        isOwnPatient(resource.data.clinicId, resource.data.patientId);
+      allow write: if false;
+    }
+
+    // Audit logs are strictly append-only via server Admin SDK
+    match /auditLogs/{auditId} {
+      allow read: if hasActiveMembership(resource.data.clinicId) &&
+        memberRole(resource.data.clinicId) in ['clinic_admin', 'super_admin'];
+      allow write: if false;
+    }
+
+    // Deny all other direct client access by default; operations run through verified Next.js API routes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
