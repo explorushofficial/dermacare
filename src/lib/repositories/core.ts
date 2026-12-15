@@ -5,6 +5,7 @@ import {
   clinicQuery,
   generatePatientCode,
   getClinicDocument,
+  listClinicDocsForPatient,
   nowIso,
   serializeDoc,
 } from "@/lib/firebase/firestore";
@@ -148,22 +149,24 @@ export async function listAppointmentsForPatient(
   clinicId: string,
   patientId: string
 ): Promise<Appointment[]> {
-  const snap = await clinicQuery(COLLECTIONS.appointments, clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("startAt", "desc")
-    .get();
-  return snap.docs.map((d) => serializeDoc<Appointment>(d.id, d.data()));
+  const rows = await listClinicDocsForPatient<Appointment>(
+    COLLECTIONS.appointments,
+    clinicId,
+    patientId
+  );
+  return rows.sort((a, b) => b.startAt.localeCompare(a.startAt));
 }
 
 export async function listConsultationsForPatient(
   clinicId: string,
   patientId: string
 ): Promise<Consultation[]> {
-  const snap = await clinicQuery(COLLECTIONS.consultations, clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("visitDate", "desc")
-    .get();
-  return snap.docs.map((d) => serializeDoc<Consultation>(d.id, d.data()));
+  const rows = await listClinicDocsForPatient<Consultation>(
+    COLLECTIONS.consultations,
+    clinicId,
+    patientId
+  );
+  return rows.sort((a, b) => b.visitDate.localeCompare(a.visitDate));
 }
 
 export async function getAppointmentInClinic(

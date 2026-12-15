@@ -152,6 +152,33 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Feature 06: Patient-visible prescriptions & messages
+    match /prescriptions/{rxId} {
+      allow read: if isDoctor(resource.data.clinicId) ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.status == 'issued' &&
+         resource.data.sharedWithPatient == true &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /clinicMessages/{msgId} {
+      allow read: if (hasActiveMembership(resource.data.clinicId) &&
+         memberRole(resource.data.clinicId) != 'patient') ||
+        (isOwnPatient(resource.data.clinicId, resource.data.patientId) &&
+         resource.data.visibleToPatient == true &&
+         resource.data.isInternalNote == false &&
+         resource.data.deletedAt == null);
+      allow write: if false;
+    }
+
+    match /appointments/{aptId} {
+      allow read: if (hasActiveMembership(resource.data.clinicId) &&
+         memberRole(resource.data.clinicId) != 'patient') ||
+        isOwnPatient(resource.data.clinicId, resource.data.patientId);
+      allow write: if false;
+    }
+
     // Audit logs are strictly append-only via server Admin SDK
     match /auditLogs/{auditId} {
       allow read: if hasActiveMembership(resource.data.clinicId) &&

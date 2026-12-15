@@ -8,6 +8,7 @@ import {
   COLLECTIONS,
   clinicQuery,
   getClinicDocument,
+  listClinicDocsForPatient,
   nowIso,
   serializeDoc,
 } from "@/lib/firebase/firestore";
@@ -343,14 +344,13 @@ export async function listPatientRoutines(
   patientId: string
 ): Promise<SkincareRoutine[]> {
   assertPatientScope(actor, patientId);
-  const snap = await clinicQuery(COLLECTIONS.skincareRoutines, actor.clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("updatedAt", "desc")
-    .get();
-
-  const routines = snap.docs.map((d) =>
-    serializeDoc<SkincareRoutine>(d.id, d.data())
-  );
+  const routines = (
+    await listClinicDocsForPatient<SkincareRoutine>(
+      COLLECTIONS.skincareRoutines,
+      actor.clinicId,
+      patientId
+    )
+  ).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   if (actor.role === "patient") {
     return routines
@@ -834,12 +834,14 @@ export async function listPatientCompletions(
   patientId: string
 ): Promise<RoutineCompletion[]> {
   assertPatientScope(actor, patientId);
-  const snap = await clinicQuery(COLLECTIONS.routineCompletions, actor.clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("scheduledDate", "desc")
-    .limit(500)
-    .get();
-  return snap.docs.map((d) => serializeDoc<RoutineCompletion>(d.id, d.data()));
+  const rows = await listClinicDocsForPatient<RoutineCompletion>(
+    COLLECTIONS.routineCompletions,
+    actor.clinicId,
+    patientId
+  );
+  return rows
+    .sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate))
+    .slice(0, 500);
 }
 
 // ==========================================
@@ -851,10 +853,11 @@ export async function listPatientProductUsages(
   patientId: string
 ): Promise<ProductUsage[]> {
   assertPatientScope(actor, patientId);
-  const snap = await clinicQuery(COLLECTIONS.productUsages, actor.clinicId)
-    .where("patientId", "==", patientId)
-    .get();
-  return snap.docs.map((d) => serializeDoc<ProductUsage>(d.id, d.data()));
+  return listClinicDocsForPatient<ProductUsage>(
+    COLLECTIONS.productUsages,
+    actor.clinicId,
+    patientId
+  );
 }
 
 export async function adjustProductUsageQuantity(

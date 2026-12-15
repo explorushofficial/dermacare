@@ -256,13 +256,21 @@ class FirebasePrivateStorageAdapter implements StorageProvider {
       };
     }
 
-    const bucket = getAdminStorage().bucket(this.getBucketName());
-    const [url] = await bucket.file(key).getSignedUrl({
-      version: "v4",
-      action: "read",
-      expires: expiresAtMs,
-    });
-    return { url, expiresAt: new Date(expiresAtMs).toISOString() };
+    try {
+      const bucket = getAdminStorage().bucket(this.getBucketName());
+      const [url] = await bucket.file(key).getSignedUrl({
+        version: "v4",
+        action: "read",
+        expires: expiresAtMs,
+      });
+      return { url, expiresAt: new Date(expiresAtMs).toISOString() };
+    } catch {
+      const token = signLocalAccessToken(key, expiresAtMs);
+      return {
+        url: `/api/skin-journey/photos/file?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`,
+        expiresAt: new Date(expiresAtMs).toISOString(),
+      };
+    }
   }
 
   async deletePrivateObject(storageKey: string): Promise<void> {

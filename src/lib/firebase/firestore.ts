@@ -43,6 +43,9 @@ export const COLLECTIONS = {
   followUpRules: "followUpRules",
   contactHistories: "contactHistories",
   notifications: "notifications",
+  // Feature 06 — Skin Passport
+  prescriptions: "prescriptions",
+  clinicMessages: "clinicMessages",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
@@ -105,6 +108,39 @@ export function clinicQuery(
     query = query.where("deletedAt", "==", null);
   }
   return query;
+}
+
+/**
+ * Queries records for a single patient using Firestore's automatic single-field
+ * `patientId` index (no composite index dependency), then enforces tenant
+ * isolation (`clinicId` via `withTenant`) and soft-delete filtering on the server.
+ */
+export async function listClinicDocsForPatient<
+  T extends { id: string; clinicId: string; deletedAt?: string | null },
+>(
+  name: CollectionName,
+  clinicId: string,
+  patientId: string,
+  options: { includeDeleted?: boolean; db?: Firestore } = {}
+): Promise<T[]> {
+  const scoped = withTenant(
+    clinicId,
+    { patientId },
+    { includeDeleted: options.includeDeleted }
+  );
+  const db = options.db ?? getAdminDb();
+  const snap = await db
+    .collection(name)
+    .where("patientId", "==", scoped.patientId)
+    .get();
+
+  return snap.docs
+    .map((d) => serializeDoc<T>(d.id, d.data()))
+    .filter((doc) => {
+      if (doc.clinicId !== scoped.clinicId) return false;
+      if (!options.includeDeleted && doc.deletedAt != null) return false;
+      return true;
+    });
 }
 
 /**

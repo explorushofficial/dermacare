@@ -122,11 +122,11 @@ export async function listUserMemberships(
   const snap = await db
     .collection(COLLECTIONS.clinicMemberships)
     .where("userId", "==", uid)
-    .where("status", "==", "active")
-    .where("deletedAt", "==", null)
     .get();
 
-  return snap.docs.map((d) => serializeDoc<ClinicMembership>(d.id, d.data()));
+  return snap.docs
+    .map((d) => serializeDoc<ClinicMembership>(d.id, d.data()))
+    .filter((m) => m.status === "active" && m.deletedAt == null);
 }
 
 export async function resolveActorForUser(

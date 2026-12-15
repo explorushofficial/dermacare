@@ -290,6 +290,8 @@ export interface ClinicalObservation {
   condition: ObservationCondition;
   severity: ObservationSeverity;
   description: string;
+  patientNote?: string;
+  sharedWithPatient?: boolean;
   observedAt: TimestampIso;
   doctorId: string;
   doctorName: string;
@@ -694,5 +696,57 @@ export interface ContactHistory {
   sentById: string;
   sentByName: string;
   contactedAt: TimestampIso;
+  deletedAt: TimestampIso | null;
+}
+
+// ==========================================
+// Feature 06 — Patient Skin Passport (Prescriptions & Messages)
+// ==========================================
+
+export interface PrescriptionItem {
+  medication: string;
+  strength?: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions?: string;
+}
+
+export interface Prescription {
+  id: string;
+  clinicId: string;
+  patientId: string;
+  patientName: string;
+  doctorId: string;
+  doctorName: string;
+  consultationId?: string;
+  prescribedDate: string; // YYYY-MM-DD
+  items: PrescriptionItem[];
+  treatmentInstructions: string;
+  followUpAdvice?: string;
+  documentStorageKey?: string;
+  status: "draft" | "issued" | "revoked";
+  sharedWithPatient: boolean;
+  sharedAt?: TimestampIso;
+  createdAt: TimestampIso;
+  updatedAt: TimestampIso;
+  deletedAt: TimestampIso | null;
+}
+
+export interface ClinicMessage {
+  id: string;
+  clinicId: string;
+  patientId: string;
+  patientName: string;
+  senderUid: string;
+  senderName: string;
+  senderRole: UserRole;
+  subject?: string;
+  body: string;
+  visibleToPatient: boolean;
+  isInternalNote: boolean;
+  channel: "portal" | "clinic_reminder";
+  createdAt: TimestampIso;
+  updatedAt: TimestampIso;
   deletedAt: TimestampIso | null;
 }

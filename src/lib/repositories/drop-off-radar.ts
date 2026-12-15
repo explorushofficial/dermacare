@@ -763,17 +763,21 @@ export async function createIdempotentFollowUpTask(
   candidate: RuleCandidate
 ): Promise<{ task: FollowUpTask; created: boolean }> {
   const db = getAdminDb();
-  // Prevent duplicate unresolved tasks for the same idempotencyKey
-  const existingSnap = await clinicQuery(
-    COLLECTIONS.followUpTasks,
-    actor.clinicId
-  )
+  // Prevent duplicate unresolved tasks for the same idempotencyKey (single-field index + server tenant filter)
+  const existingSnap = await db
+    .collection(COLLECTIONS.followUpTasks)
     .where("idempotencyKey", "==", candidate.idempotencyKey)
     .get();
 
   const existingUnresolved = existingSnap.docs
     .map((d) => serializeDoc<FollowUpTask>(d.id, d.data()))
-    .find((t) => t.status !== "Completed" && t.status !== "Dismissed");
+    .find(
+      (t) =>
+        t.clinicId === actor.clinicId &&
+        t.deletedAt == null &&
+        t.status !== "Completed" &&
+        t.status !== "Dismissed"
+    );
 
   if (existingUnresolved) {
     return { task: existingUnresolved, created: false };

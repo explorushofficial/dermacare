@@ -5,8 +5,8 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import type { AuthenticatedActor } from "@/lib/firebase/auth";
 import {
   COLLECTIONS,
-  clinicQuery,
   getClinicDocument,
+  listClinicDocsForPatient,
   nowIso,
   serializeDoc,
 } from "@/lib/firebase/firestore";
@@ -127,11 +127,12 @@ export async function listPatientConsents(
   clinicId: string,
   patientId: string
 ): Promise<ConsentRecord[]> {
-  const snap = await clinicQuery(COLLECTIONS.consentRecords, clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("grantedAt", "desc")
-    .get();
-  return snap.docs.map((d) => serializeDoc<ConsentRecord>(d.id, d.data()));
+  const rows = await listClinicDocsForPatient<ConsentRecord>(
+    COLLECTIONS.consentRecords,
+    clinicId,
+    patientId
+  );
+  return rows.sort((a, b) => b.grantedAt.localeCompare(a.grantedAt));
 }
 
 export async function getActiveConsentForPurpose(
@@ -139,16 +140,15 @@ export async function getActiveConsentForPurpose(
   patientId: string,
   purpose: ConsentPurpose
 ): Promise<ConsentRecord | null> {
-  const snap = await clinicQuery(COLLECTIONS.consentRecords, clinicId)
-    .where("patientId", "==", patientId)
-    .where("purpose", "==", purpose)
-    .where("status", "==", "active")
-    .orderBy("grantedAt", "desc")
-    .limit(1)
-    .get();
-  if (snap.empty) return null;
-  const doc = snap.docs[0]!;
-  return serializeDoc<ConsentRecord>(doc.id, doc.data());
+  const rows = await listClinicDocsForPatient<ConsentRecord>(
+    COLLECTIONS.consentRecords,
+    clinicId,
+    patientId
+  );
+  const matching = rows
+    .filter((c) => c.purpose === purpose && c.status === "active")
+    .sort((a, b) => b.grantedAt.localeCompare(a.grantedAt));
+  return matching[0] ?? null;
 }
 
 export async function requireActiveClinicalPhotoConsent(
@@ -508,14 +508,14 @@ export async function listPatientPhotos(
   patientId: string
 ): Promise<ClinicalPhoto[]> {
   assertPatientScope(actor, patientId);
-  const snap = await clinicQuery(COLLECTIONS.clinicalPhotos, actor.clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("captureDate", "desc")
-    .get();
-  const photos = snap.docs.map((d) =>
-    serializeDoc<ClinicalPhoto>(d.id, d.data())
+  const photos = await listClinicDocsForPatient<ClinicalPhoto>(
+    COLLECTIONS.clinicalPhotos,
+    actor.clinicId,
+    patientId
   );
-  return photos.filter((p) => canActorViewPhoto(actor, p));
+  return photos
+    .filter((p) => canActorViewPhoto(actor, p))
+    .sort((a, b) => b.captureDate.localeCompare(a.captureDate));
 }
 
 export async function approveOrRejectPhoto(
@@ -704,13 +704,14 @@ export async function listPatientObservations(
   clinicId: string,
   patientId: string
 ): Promise<ClinicalObservation[]> {
-  const snap = await clinicQuery(COLLECTIONS.clinicalObservations, clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("observedAt", "desc")
-    .get();
-  return snap.docs
-    .map((d) => serializeDoc<ClinicalObservation>(d.id, d.data()))
-    .filter((o) => o.status === "active");
+  const rows = await listClinicDocsForPatient<ClinicalObservation>(
+    COLLECTIONS.clinicalObservations,
+    clinicId,
+    patientId
+  );
+  return rows
+    .filter((o) => o.status === "active")
+    .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
 }
 
 export async function listObservationHistory(
@@ -1184,13 +1185,13 @@ export async function listPatientComparisons(
   patientId: string
 ): Promise<PhotoComparison[]> {
   assertPatientScope(actor, patientId);
-  const snap = await clinicQuery(COLLECTIONS.photoComparisons, actor.clinicId)
-    .where("patientId", "==", patientId)
-    .orderBy("createdAt", "desc")
-    .get();
-  const rows = snap.docs.map((d) =>
-    serializeDoc<PhotoComparison>(d.id, d.data())
-  );
+  const rows = (
+    await listClinicDocsForPatient<PhotoComparison>(
+      COLLECTIONS.photoComparisons,
+      actor.clinicId,
+      patientId
+    )
+  ).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (actor.role === "patient") {
     return rows.filter((c) => c.approvedForPatient === true);
   }
