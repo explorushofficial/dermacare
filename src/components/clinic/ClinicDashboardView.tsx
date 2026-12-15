@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -9,6 +9,8 @@ import {
   CalendarClock,
   Camera,
   Clock,
+  FileText,
+  MessageSquare,
   Radar,
   Stethoscope,
   SunMoon,
@@ -17,63 +19,106 @@ import {
 import { LiveQueueBoard } from "@/components/scheduling/LiveQueueBoard";
 import { useClinicState } from "./ClinicStateProvider";
 
-export function ClinicDashboardView() {
-  const {
-    session,
-    patients,
-    appointments,
-    photos,
-    routines,
-    radarTasks,
-    auditLog,
-  } = useClinicState();
+interface DashboardLiveMetrics {
+  activeRoutinesCount: number;
+  openRefillRequestsCount: number;
+  radarOpenCount: number;
+  radarHighPriorityCount: number;
+}
 
+export function ClinicDashboardView() {
+  const { session, patients, appointments, loading, error } = useClinicState();
   const isDoctor = session.role === "doctor";
-  const openRadarCount = radarTasks.filter(
-    (t) => t.status === "pending" || t.status === "contacted"
-  ).length;
-  const approvedPhotosCount = photos.filter((p) => p.sharedWithPatient).length;
-  const publishedRoutinesCount = routines.filter(
-    (r) => r.status === "published"
+
+  const [metrics, setMetrics] = useState<DashboardLiveMetrics>({
+    activeRoutinesCount: 0,
+    openRefillRequestsCount: 0,
+    radarOpenCount: 0,
+    radarHighPriorityCount: 0,
+  });
+
+  useEffect(() => {
+    let active = true;
+    const loadExtras = async () => {
+      const requests: Promise<void>[] = [
+        fetch("/api/drop-off-radar", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            if (!active || !json?.summaryMetrics) return;
+            setMetrics((prev) => ({
+              ...prev,
+              radarOpenCount: json.summaryMetrics.totalPatientsRequiringAttention ?? 0,
+              radarHighPriorityCount: json.summaryMetrics.highPriorityTasks ?? 0,
+            }));
+          })
+          .catch(() => undefined),
+      ];
+
+      if (isDoctor || session.role === "clinicAdmin") {
+        requests.push(
+          fetch("/api/routines?scope=crm", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((json) => {
+              if (!active || !json?.metrics) return;
+              setMetrics((prev) => ({
+                ...prev,
+                activeRoutinesCount: json.metrics.activeRoutinesCount ?? 0,
+                openRefillRequestsCount: json.metrics.openRefillRequestsCount ?? 0,
+              }));
+            })
+            .catch(() => undefined)
+        );
+      }
+
+      await Promise.all(requests);
+    };
+    void loadExtras();
+    return () => {
+      active = false;
+    };
+  }, [isDoctor, session.role]);
+
+  const activeQueueCount = appointments.filter(
+    (a) => a.status === "In Consultation" || a.status === "Checked In"
   ).length;
 
   const cards = [
     {
       label: "Total Clinic Patients",
       value: patients.length,
-      sub: "Central single-clinic records (demo)",
+      sub: "Live Firestore patient records",
       href: "/clinic/patients",
       icon: Users,
     },
     {
-      label: "Today's Appointments",
+      label: "Appointments",
       value: appointments.length,
-      sub: `${appointments.filter((a) => a.status === "In Consultation" || a.status === "Checked In").length} waiting / in room`,
+      sub: `${activeQueueCount} checked in / in room`,
       href: "/clinic/appointments",
       icon: CalendarClock,
     },
     ...(isDoctor
       ? [
           {
-            label: "Skin Journey Photos",
-            value: photos.length,
-            sub: `${approvedPhotosCount} approved for patient portal`,
-            href: "/clinic/skin-journey",
-            icon: Camera,
+            label: "Rx & Treatments",
+            value: "Open",
+            sub: "Issue prescriptions & packages",
+            href: "/clinic/prescriptions",
+            icon: FileText,
           },
           {
             label: "Active AM/PM Routines",
-            value: publishedRoutinesCount,
-            sub: "Published patient regimens",
+            value: metrics.activeRoutinesCount,
+            sub: `${metrics.openRefillRequestsCount} open refill request(s)`,
             href: "/clinic/routine-crm",
             icon: SunMoon,
           },
         ]
       : []),
     {
-      label: "Drop-Off Radar Tasks",
-      value: openRadarCount,
-      sub: `${radarTasks.filter((t) => t.priority === "high" && t.status !== "completed").length} high-priority recalls`,
+      label: "Drop-Off Radar",
+      value: metrics.radarOpenCount,
+      sub: `${metrics.radarHighPriorityCount} high-priority recall(s)`,
       href: "/clinic/drop-off-radar",
       icon: Radar,
     },
@@ -87,7 +132,7 @@ export function ClinicDashboardView() {
             Welcome, {session.displayName}
           </h1>
           <p className="mt-0.5 text-[13.5px] text-[#5E6661]">
-            Dermacare Skin &amp; Hair Clinic · Overview of patients, schedules, and active clinical workflows
+            Dermacare Skin &amp; Hair Clinic · Live Firebase workspace synced with Patient Portal
           </p>
         </div>
 
@@ -102,6 +147,13 @@ export function ClinicDashboardView() {
             </Link>
           )}
           <Link
+            href="/clinic/messages"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-white px-3.5 py-2 text-xs font-semibold text-[#1F2421] hover:bg-[#F3F1EC]"
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-[#1F4D3A]" />
+            Patient Messages
+          </Link>
+          <Link
             href="/clinic/drop-off-radar"
             className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-white px-3.5 py-2 text-xs font-semibold text-[#1F2421] hover:bg-[#F3F1EC]"
           >
@@ -111,7 +163,13 @@ export function ClinicDashboardView() {
         </div>
       </div>
 
-      {/* Simple Role-Based Quick Start Row */}
+      {error && (
+        <div className="rounded-[12px] border border-[#E4BFBF] bg-[#F8EAEA] px-4 py-3 text-xs text-[#8F3737]">
+          {error}
+        </div>
+      )}
+
+      {/* Quick Start Row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/clinic/appointments"
@@ -172,135 +230,101 @@ export function ClinicDashboardView() {
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#1F2421]">Patient Records</p>
             <p className="text-[11px] text-[#5E6661] truncate">
-              Search directory &amp; medical history
+              Add patients &amp; manage portal data
             </p>
           </div>
         </Link>
       </div>
 
-      {/* Animated KPI Grid */}
+      {/* KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {cards.map((card, idx) => {
           const Icon = card.icon;
           return (
             <motion.div
               key={card.label}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, delay: idx * 0.04 }}
+              transition={{ duration: 0.22, delay: idx * 0.04 }}
             >
               <Link
                 href={card.href}
-                className="group flex h-full flex-col justify-between rounded-[14px] border border-[#E6E2D9] bg-white p-4 shadow-card transition-all hover:border-[#A9C3B0] hover:shadow-elevated"
+                className="group block rounded-[14px] border border-[#E6E2D9] bg-white p-4 shadow-card transition-all hover:-translate-y-0.5 hover:border-[#A9C3B0] hover:shadow-elevated"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-medium text-[#5E6661]">
-                      {card.label}
-                    </p>
-                    <p className="mt-1 tabular-nums text-[26px] font-semibold text-[#1F2421]">
-                      {card.value}
-                    </p>
-                  </div>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#E3EEE8] text-[#1F4D3A]">
-                    <Icon className="h-4.5 w-4.5" />
-                  </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#5E6661]">
+                    {card.label}
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#E3EEE8] text-[#1F4D3A]">
+                    <Icon className="h-4 w-4" />
+                  </span>
                 </div>
-                <div className="mt-3 flex items-center justify-between border-t border-[#F3F1EC] pt-2.5 text-[11.5px]">
-                  <span className="text-[#5E6661] truncate">{card.sub}</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#1F4D3A] transition-transform group-hover:translate-x-0.5" />
-                </div>
+                <p className="mt-2 tabular-nums text-2xl font-semibold text-[#1F2421]">
+                  {loading && typeof card.value === "number" ? "…" : card.value}
+                </p>
+                <p className="mt-1 flex items-center justify-between text-[11.5px] text-[#5E6661]">
+                  <span className="truncate">{card.sub}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#1F4D3A] opacity-0 transition-opacity group-hover:opacity-100" />
+                </p>
               </Link>
             </motion.div>
           );
         })}
       </div>
 
-      {/* Main content row */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Primary: Real-Time Waiting Queue */}
-        <div className="xl:col-span-7">
-          <LiveQueueBoard />
-        </div>
+      {/* Live Queue Board */}
+      <LiveQueueBoard />
 
-        {/* Feature shortcuts + audit log */}
-        <div className="space-y-6 xl:col-span-5">
-          <section className="rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card space-y-3">
-            <h2 className="text-base font-semibold text-[#1F2421]">
-              Clinic Modules
-            </h2>
-            <div className="space-y-2.5">
-              {isDoctor && (
-                <>
-                  <Link
-                    href="/clinic/skin-journey"
-                    className="flex items-center justify-between rounded-[12px] border border-[#E6E2D9] bg-[#FAF8F4] p-3.5 hover:border-[#A9C3B0] hover:bg-[#E3EEE8]/40"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#1F2421]">
-                        Skin Journey &amp; Photo Proof
-                      </p>
-                      <p className="text-xs text-[#5E6661]">
-                        Upload views, FaceMap observations &amp; before/after slider
-                      </p>
-                    </div>
-                    <Camera className="h-4.5 w-4.5 text-[#1F4D3A]" />
-                  </Link>
-
-                  <Link
-                    href="/clinic/routine-crm"
-                    className="flex items-center justify-between rounded-[12px] border border-[#E6E2D9] bg-[#FAF8F4] p-3.5 hover:border-[#A9C3B0] hover:bg-[#E3EEE8]/40"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#1F2421]">
-                        AM/PM Routine CRM &amp; Refills
-                      </p>
-                      <p className="text-xs text-[#5E6661]">
-                        Build routines, track depletion &amp; review refill alerts
-                      </p>
-                    </div>
-                    <SunMoon className="h-4.5 w-4.5 text-[#1F4D3A]" />
-                  </Link>
-                </>
-              )}
-
-              <Link
-                href="/clinic/drop-off-radar"
-                className="flex items-center justify-between rounded-[12px] border border-[#E6E2D9] bg-[#FAF8F4] p-3.5 hover:border-[#A9C3B0] hover:bg-[#E3EEE8]/40"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-[#1F2421]">
-                    Treatment Drop-Off Radar
-                  </p>
-                  <p className="text-xs text-[#5E6661]">
-                    {openRadarCount} follow-up tasks awaiting outreach or completion
-                  </p>
-                </div>
-                <Radar className="h-4.5 w-4.5 text-[#1F4D3A]" />
-              </Link>
-            </div>
-          </section>
-
-          <section className="rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card">
-            <h2 className="text-base font-semibold text-[#1F2421]">
-              Recent Clinic Activity
-            </h2>
-            <ul className="mt-3 space-y-3">
-              {auditLog.slice(0, 5).map((entry) => (
-                <li
-                  key={entry.id}
-                  className="border-b border-[#F3F1EC] pb-2.5 last:border-0 last:pb-0 text-xs"
-                >
-                  <p className="text-[#1F2421]">
-                    <strong className="font-semibold">{entry.actor}</strong>{" "}
-                    <span className="text-[#5E6661]">{entry.summary}</span>
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[#5E6661]">{entry.at}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+      {/* Clinical Module Launchers */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {isDoctor && (
+          <Link
+            href="/clinic/skin-journey"
+            className="rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card hover:border-[#A9C3B0]"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+              Visual Skin Journey
+            </p>
+            <p className="mt-1 text-base font-semibold text-[#1F2421]">
+              Upload Photos, Consents &amp; Face Map
+            </p>
+            <p className="mt-1 text-xs text-[#5E6661]">
+              Store clinical photos privately in Firebase Storage and share approved before/after comparisons to /portal.
+            </p>
+          </Link>
+        )}
+        {isDoctor && (
+          <Link
+            href="/clinic/routine-crm"
+            className="rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card hover:border-[#A9C3B0]"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+              AM / PM Routine CRM
+            </p>
+            <p className="mt-1 text-base font-semibold text-[#1F2421]">
+              Publish Regimens &amp; Refill Loops
+            </p>
+            <p className="mt-1 text-xs text-[#5E6661]">
+              Publish morning/evening skincare steps directly to the patient&apos;s Skin Passport with depletion tracking.
+            </p>
+          </Link>
+        )}
+        {isDoctor && (
+          <Link
+            href="/clinic/prescriptions"
+            className="rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card hover:border-[#A9C3B0]"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+              Rx &amp; Treatment Packages
+            </p>
+            <p className="mt-1 text-base font-semibold text-[#1F2421]">
+              Prescribe &amp; Track Package Sessions
+            </p>
+            <p className="mt-1 text-xs text-[#5E6661]">
+              Issue prescriptions, create peel/laser/PRP packages, and log completed sessions in Firestore.
+            </p>
+          </Link>
+        )}
       </div>
     </div>
   );

@@ -1,12 +1,33 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import type { AppointmentStatus } from "@/types/scheduling";
 import { useClinicState } from "./ClinicStateProvider";
 
 export function ClinicAppointmentsView() {
-  const { session, appointments, updateAppointmentStatus } = useClinicState();
-  const isDoctor = session.role === "doctor";
+  const { appointments, refreshAppointments } = useClinicState();
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const advanceStatus = async (
+    appointmentId: string,
+    nextStatus: AppointmentStatus
+  ) => {
+    setBusyId(appointmentId);
+    try {
+      await fetch("/api/scheduling/appointments", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "transition",
+          payload: { appointmentId, nextStatus },
+        }),
+      });
+      await refreshAppointments();
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -15,7 +36,7 @@ export function ClinicAppointmentsView() {
           Appointments Schedule
         </h1>
         <p className="text-xs text-[#5E6661]">
-          Dr. Meera Patil&apos;s consultation schedule &amp; front-desk check-in queue (demo records)
+          Live Firestore consultation schedule &amp; front-desk check-in queue
         </p>
       </div>
 
@@ -28,51 +49,48 @@ export function ClinicAppointmentsView() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="tabular-nums text-xs font-semibold text-[#1F4D3A]">
-                  {apt.timeLabel} ({apt.durationMin}m)
+                  {apt.localDate} · {apt.localTimeLabel} ({apt.durationMin}m)
                 </span>
                 <span className="text-sm font-semibold text-[#1F2421]">
                   {apt.patientName}
                 </span>
                 <span className="font-mono text-xs text-[#5E6661]">
-                  {apt.patientCode}
+                  {apt.bookingReference}
                 </span>
               </div>
               <p className="mt-0.5 text-[13px] text-[#5E6661]">
-                {apt.serviceName} · {apt.visitType}
+                {apt.appointmentTypeName} · {apt.bookingMode}
               </p>
-              {isDoctor && apt.clinicalSummary ? (
-                <p className="mt-0.5 text-xs text-[#1F4D3A]">
-                  {apt.clinicalSummary}
-                </p>
-              ) : (
-                <p className="mt-0.5 text-xs text-[#5E6661]">
-                  {apt.operationalNote}
-                </p>
+              {apt.bookingNotes && (
+                <p className="mt-0.5 text-xs text-[#5E6661]">{apt.bookingNotes}</p>
               )}
             </div>
 
             <div className="flex items-center gap-2">
               <StatusBadge status={apt.status} />
-              {apt.status !== "Completed" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateAppointmentStatus(
-                      apt.id,
-                      apt.status === "Pending"
-                        ? "Confirmed"
-                        : apt.status === "Confirmed"
-                        ? "Checked In"
-                        : apt.status === "Checked In"
-                        ? "In Consultation"
-                        : "Completed"
-                    )
-                  }
-                  className="rounded-[8px] border border-[#1F4D3A]/20 bg-[#E3EEE8] px-3 py-1.5 text-xs font-semibold text-[#1F4D3A] hover:bg-[#1F4D3A] hover:text-white"
-                >
-                  Advance Status
-                </button>
-              )}
+              {apt.status !== "Completed" &&
+                apt.status !== "Cancelled" &&
+                apt.status !== "No Show" && (
+                  <button
+                    type="button"
+                    disabled={busyId === apt.id}
+                    onClick={() =>
+                      void advanceStatus(
+                        apt.id,
+                        apt.status === "Pending"
+                          ? "Confirmed"
+                          : apt.status === "Confirmed"
+                          ? "Checked In"
+                          : apt.status === "Checked In"
+                          ? "In Consultation"
+                          : "Completed"
+                      )
+                    }
+                    className="rounded-[8px] border border-[#1F4D3A]/20 bg-[#E3EEE8] px-3 py-1.5 text-xs font-semibold text-[#1F4D3A] hover:bg-[#1F4D3A] hover:text-white disabled:opacity-60"
+                  >
+                    Advance Status
+                  </button>
+                )}
             </div>
           </div>
         ))}

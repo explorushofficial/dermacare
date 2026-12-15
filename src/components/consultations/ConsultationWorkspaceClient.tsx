@@ -271,16 +271,28 @@ export function ConsultationWorkspaceClient({
 
           <div className="flex flex-wrap gap-2">
             <Link
+              href="/clinic/prescriptions"
+              className="rounded-[9px] bg-[#1F4D3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#183D2E]"
+            >
+              Issue Rx / Package
+            </Link>
+            <Link
               href="/clinic/skin-journey"
               className="rounded-[9px] border border-[#E6E2D9] px-3 py-1.5 text-xs font-semibold text-[#1F2421] hover:bg-[#FAF8F4]"
             >
-              Open Skin Journey Photos
+              Skin Journey Photos
             </Link>
             <Link
               href="/clinic/routine-crm"
               className="rounded-[9px] border border-[#E6E2D9] px-3 py-1.5 text-xs font-semibold text-[#1F2421] hover:bg-[#FAF8F4]"
             >
-              Update AM/PM Routine
+              AM/PM Routine
+            </Link>
+            <Link
+              href="/clinic/messages"
+              className="rounded-[9px] border border-[#E6E2D9] px-3 py-1.5 text-xs font-semibold text-[#1F2421] hover:bg-[#FAF8F4]"
+            >
+              Message Patient
             </Link>
           </div>
         </section>

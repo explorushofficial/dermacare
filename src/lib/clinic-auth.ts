@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
 import { getSessionActor } from "@/lib/firebase/auth";
 import {
   SESSION_COOKIE_NAME,
@@ -90,11 +89,6 @@ function mapDomainRoleToClinicRole(role: string): AuthRole {
 }
 
 export async function getServerSession(): Promise<AuthenticatedUser | null> {
-  const cookieStore = await cookies();
-  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const localUser = verifySessionToken(raw);
-  if (localUser) return localUser;
-
   const firebaseActor = await getSessionActor();
   if (!firebaseActor) return null;
 

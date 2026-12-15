@@ -142,7 +142,7 @@ export function PublicFooter() {
             © 2026 Dermacare Skin &amp; Hair Clinic. Educational content does
             not replace an individual medical consultation.
           </p>
-          <p>Demo preview active until Firebase project credentials are connected.</p>
+          <p>Indiranagar, Bengaluru · Firebase-secured clinical &amp; patient portal</p>
         </div>
       </div>
     </footer>

@@ -12,10 +12,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Info,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Radar,
   Settings,
   ShieldAlert,
@@ -72,6 +73,12 @@ const CLINIC_SIDEBAR_ITEMS: ClinicNavItem[] = [
     icon: Stethoscope,
   },
   {
+    key: "prescriptions",
+    label: "Rx & Treatments",
+    href: "/clinic/prescriptions",
+    icon: FileText,
+  },
+  {
     key: "availability",
     label: "Availability",
     href: "/doctor/availability",
@@ -94,6 +101,12 @@ const CLINIC_SIDEBAR_ITEMS: ClinicNavItem[] = [
     label: "Drop-Off Radar",
     href: "/clinic/drop-off-radar",
     icon: Radar,
+  },
+  {
+    key: "messages",
+    label: "Patient Messages",
+    href: "/clinic/messages",
+    icon: MessageSquare,
   },
   {
     key: "settings",
@@ -376,19 +389,6 @@ export function ClinicShell({
               </button>
             </div>
           </header>
-
-          {/* Demo transparency banner */}
-          <div className="border-b border-[#E6E2D9] bg-[#F3F1EC]/80 px-4 py-1.5 sm:px-6">
-            <div className="mx-auto flex max-w-[1440px] items-center gap-2 text-xs text-[#5E6661]">
-              <Info className="h-3.5 w-3.5 shrink-0 text-[#1F4D3A]" />
-              <span>
-                <strong className="text-[#1F2421]">Demo Data Preview:</strong>{" "}
-                Firebase credentials are not configured yet; records shown are
-                fictional demo fixtures (<code className="font-mono">isDemo: true</code>)
-                scoped to <code className="font-mono">{session.clinicId}</code>.
-              </span>
-            </div>
-          </div>
 
           <main className="flex-1 px-4 py-6 sm:px-6">
             <div className="mx-auto max-w-[1440px]">
