@@ -8,6 +8,8 @@ import {
   COLLECTIONS,
   clinicQuery,
   getClinicDocument,
+  listClinicDocs,
+  listClinicDocsForPatient,
   nowIso,
   serializeDoc,
 } from "@/lib/firebase/firestore";
@@ -637,15 +639,14 @@ export async function completeVerifiedTreatmentSession(
   const now = nowIso();
   const today = now.slice(0, 10);
 
-  // Query all sessions in this package to calculate progress strictly from verified session records
-  const sessionsSnap = await clinicQuery(
+  // Query all sessions in this package using single-field patientId index
+  const allPatientSessions = await listClinicDocsForPatient<TreatmentSession>(
     COLLECTIONS.treatmentSessions,
-    actor.clinicId
-  )
-    .where("packageId", "==", pkg.id)
-    .get();
-  const allPkgSessions = sessionsSnap.docs.map((d) =>
-    serializeDoc<TreatmentSession>(d.id, d.data())
+    actor.clinicId,
+    pkg.patientId
+  );
+  const allPkgSessions = allPatientSessions.filter(
+    (s) => s.packageId === pkg.id
   );
 
   const completedCount =
@@ -693,14 +694,12 @@ export async function completeVerifiedTreatmentSession(
   });
 
   // Resolve any open overdue/incomplete tasks tied to this package
-  const openTasksSnap = await clinicQuery(
+  const patientTasks = await listClinicDocsForPatient<FollowUpTask>(
     COLLECTIONS.followUpTasks,
-    actor.clinicId
-  )
-    .where("relatedPackageId", "==", pkg.id)
-    .get();
-  for (const doc of openTasksSnap.docs) {
-    const t = serializeDoc<FollowUpTask>(doc.id, doc.data());
+    actor.clinicId,
+    pkg.patientId
+  );
+  for (const t of patientTasks.filter((row) => row.relatedPackageId === pkg.id)) {
     if (t.status !== "Completed" && t.status !== "Dismissed") {
       await db
         .collection(COLLECTIONS.followUpTasks)
@@ -846,24 +845,24 @@ export async function runDropOffRuleScanForClinic(
 }> {
   const [
     ruleConfig,
-    patientsSnap,
-    appointmentsSnap,
-    consultationsSnap,
-    plansSnap,
-    packagesSnap,
-    sessionsSnap,
-    completionsSnap,
-    refillsSnap,
+    patients,
+    appointments,
+    consultations,
+    plans,
+    packages,
+    sessions,
+    completionsRaw,
+    refillRequests,
   ] = await Promise.all([
     getClinicFollowUpRule(actor.clinicId),
-    clinicQuery(COLLECTIONS.patients, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.appointments, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.consultations, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.treatmentPlans, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.treatmentPackages, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.treatmentSessions, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.routineCompletions, actor.clinicId).limit(500).get(),
-    clinicQuery(COLLECTIONS.refillRequests, actor.clinicId).get(),
+    listClinicDocs<Patient>(COLLECTIONS.patients, actor.clinicId),
+    listClinicDocs<Appointment>(COLLECTIONS.appointments, actor.clinicId),
+    listClinicDocs<Consultation>(COLLECTIONS.consultations, actor.clinicId),
+    listClinicDocs<TreatmentPlan>(COLLECTIONS.treatmentPlans, actor.clinicId),
+    listClinicDocs<TreatmentPackage>(COLLECTIONS.treatmentPackages, actor.clinicId),
+    listClinicDocs<TreatmentSession>(COLLECTIONS.treatmentSessions, actor.clinicId),
+    listClinicDocs<RoutineCompletion>(COLLECTIONS.routineCompletions, actor.clinicId),
+    listClinicDocs<RefillRequest>(COLLECTIONS.refillRequests, actor.clinicId),
   ]);
 
   const candidates = evaluateDropOffCandidates({
@@ -876,28 +875,14 @@ export async function runDropOffRuleScanForClinic(
       rulePriorities:
         ruleConfig.rulePriorities ?? DEFAULT_RULE_PRIORITIES,
     },
-    patients: patientsSnap.docs.map((d) => serializeDoc<Patient>(d.id, d.data())),
-    appointments: appointmentsSnap.docs.map((d) =>
-      serializeDoc<Appointment>(d.id, d.data())
-    ),
-    consultations: consultationsSnap.docs.map((d) =>
-      serializeDoc<Consultation>(d.id, d.data())
-    ),
-    plans: plansSnap.docs.map((d) =>
-      serializeDoc<TreatmentPlan>(d.id, d.data())
-    ),
-    packages: packagesSnap.docs.map((d) =>
-      serializeDoc<TreatmentPackage>(d.id, d.data())
-    ),
-    sessions: sessionsSnap.docs.map((d) =>
-      serializeDoc<TreatmentSession>(d.id, d.data())
-    ),
-    routineCompletions: completionsSnap.docs.map((d) =>
-      serializeDoc<RoutineCompletion>(d.id, d.data())
-    ),
-    refillRequests: refillsSnap.docs.map((d) =>
-      serializeDoc<RefillRequest>(d.id, d.data())
-    ),
+    patients,
+    appointments,
+    consultations,
+    plans,
+    packages,
+    sessions,
+    routineCompletions: completionsRaw.slice(0, 500),
+    refillRequests,
   });
 
   let tasksCreated = 0;
@@ -1166,28 +1151,20 @@ export async function buildDropOffRadarDashboard(
   const today = new Date().toISOString().slice(0, 10);
   const monthPrefix = today.slice(0, 7);
 
-  const [rules, tasksSnap, packagesSnap, contactsSnap] = await Promise.all([
+  const [rules, tasksRaw, packagesRaw, contactsRaw] = await Promise.all([
     getClinicFollowUpRule(actor.clinicId),
-    clinicQuery(COLLECTIONS.followUpTasks, actor.clinicId)
-      .orderBy("createdAt", "desc")
-      .limit(300)
-      .get(),
-    clinicQuery(COLLECTIONS.treatmentPackages, actor.clinicId).get(),
-    clinicQuery(COLLECTIONS.contactHistories, actor.clinicId)
-      .orderBy("contactedAt", "desc")
-      .limit(200)
-      .get(),
+    listClinicDocs<FollowUpTask>(COLLECTIONS.followUpTasks, actor.clinicId),
+    listClinicDocs<TreatmentPackage>(COLLECTIONS.treatmentPackages, actor.clinicId),
+    listClinicDocs<ContactHistory>(COLLECTIONS.contactHistories, actor.clinicId),
   ]);
 
-  let tasks = tasksSnap.docs.map((d) =>
-    serializeDoc<FollowUpTask>(d.id, d.data())
-  );
-  let packages = packagesSnap.docs.map((d) =>
-    serializeDoc<TreatmentPackage>(d.id, d.data())
-  );
-  let contacts = contactsSnap.docs.map((d) =>
-    serializeDoc<ContactHistory>(d.id, d.data())
-  );
+  let tasks = tasksRaw
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 300);
+  let packages = packagesRaw;
+  let contacts = contactsRaw
+    .sort((a, b) => b.contactedAt.localeCompare(a.contactedAt))
+    .slice(0, 200);
 
   if (patientIdFilter) {
     tasks = tasks.filter((t) => t.patientId === patientIdFilter);

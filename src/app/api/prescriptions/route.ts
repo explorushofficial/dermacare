@@ -4,7 +4,12 @@ import { DomainError, handleApiError } from "@/lib/api-response";
 import { writeAuditLog } from "@/lib/audit";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { requireSessionActor } from "@/lib/firebase/auth";
-import { COLLECTIONS, clinicQuery, nowIso, serializeDoc } from "@/lib/firebase/firestore";
+import {
+  COLLECTIONS,
+  listClinicDocs,
+  listClinicDocsForPatient,
+  nowIso,
+} from "@/lib/firebase/firestore";
 import { getPatientInClinic } from "@/lib/repositories/core";
 import { requirePermission } from "@/lib/rbac";
 import type { Prescription } from "@/types/domain";
@@ -41,15 +46,19 @@ export async function GET(req: NextRequest) {
     requirePermission(actor, "clinical:read");
 
     const patientId = req.nextUrl.searchParams.get("patientId");
-    let query = clinicQuery(COLLECTIONS.prescriptions, actor.clinicId);
-    if (patientId) {
-      query = query.where("patientId", "==", patientId);
-    }
-
-    const snap = await query.orderBy("prescribedDate", "desc").limit(50).get();
-    const prescriptions = snap.docs.map((d) =>
-      serializeDoc<Prescription>(d.id, d.data())
-    );
+    const rows = patientId
+      ? await listClinicDocsForPatient<Prescription>(
+          COLLECTIONS.prescriptions,
+          actor.clinicId,
+          patientId
+        )
+      : await listClinicDocs<Prescription>(
+          COLLECTIONS.prescriptions,
+          actor.clinicId
+        );
+    const prescriptions = rows
+      .sort((a, b) => b.prescribedDate.localeCompare(a.prescribedDate))
+      .slice(0, 50);
     return NextResponse.json({ prescriptions });
   } catch (err) {
     return handleApiError(err);

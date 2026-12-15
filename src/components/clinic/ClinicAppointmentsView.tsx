@@ -59,7 +59,7 @@ export function ClinicAppointmentsView() {
                 </span>
               </div>
               <p className="mt-0.5 text-[13px] text-[#5E6661]">
-                {apt.appointmentTypeName} · {apt.bookingMode}
+                {apt.appointmentTypeName} · {apt.consultationMode}
               </p>
               {apt.bookingNotes && (
                 <p className="mt-0.5 text-xs text-[#5E6661]">{apt.bookingNotes}</p>

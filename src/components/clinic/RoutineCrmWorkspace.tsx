@@ -56,7 +56,7 @@ export function RoutineCrmWorkspace() {
   const [productCategory, setProductCategory] = useState("Serum");
   const [quantityOrAmount, setQuantityOrAmount] = useState("2 drops");
   const [frequency, setFrequency] = useState<RoutineStepFrequency>("daily");
-  const [durationDays, setDurationDays] = useState("60");
+  const [durationDays] = useState("60");
   const [productVolume, setProductVolume] = useState("30");
   const [unitLabel, setUnitLabel] = useState<DraftStep["unitLabel"]>("ml");
   const [dailyUsage, setDailyUsage] = useState("1");
@@ -102,9 +102,12 @@ export function RoutineCrmWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (patient?.id) {
-      void loadPatientRoutines(patient.id);
-    }
+    if (!patient?.id) return;
+    const pid = patient.id;
+    const t = setTimeout(() => {
+      void loadPatientRoutines(pid);
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadPatientRoutines, patient?.id]);
 
   const activeRoutine = useMemo(() => {

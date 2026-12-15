@@ -2,9 +2,9 @@ import { z } from "zod";
 import { getAdminDb } from "@/lib/firebase/admin";
 import {
   COLLECTIONS,
-  clinicQuery,
   generatePatientCode,
   getClinicDocument,
+  listClinicDocs,
   listClinicDocsForPatient,
   nowIso,
   serializeDoc,
@@ -46,12 +46,9 @@ export async function listPatientsInClinic(
   options: { search?: string; limit?: number } = {}
 ): Promise<Patient[]> {
   const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
-  const snap = await clinicQuery(COLLECTIONS.patients, clinicId)
-    .orderBy("createdAt", "desc")
-    .limit(limit)
-    .get();
-
-  let items = snap.docs.map((d) => serializeDoc<Patient>(d.id, d.data()));
+  let items = (await listClinicDocs<Patient>(COLLECTIONS.patients, clinicId)).sort(
+    (a, b) => b.createdAt.localeCompare(a.createdAt)
+  );
   const q = options.search?.trim().toLowerCase();
   if (q) {
     items = items.filter(
@@ -62,7 +59,7 @@ export async function listPatientsInClinic(
         (p.email?.toLowerCase().includes(q) ?? false)
     );
   }
-  return items;
+  return items.slice(0, limit);
 }
 
 export async function getPatientInClinic(
@@ -136,13 +133,11 @@ export async function getClinicById(clinicId: string): Promise<Clinic | null> {
 }
 
 export async function listBranchesInClinic(clinicId: string): Promise<Branch[]> {
-  const snap = await clinicQuery(COLLECTIONS.branches, clinicId).get();
-  return snap.docs.map((d) => serializeDoc<Branch>(d.id, d.data()));
+  return listClinicDocs<Branch>(COLLECTIONS.branches, clinicId);
 }
 
 export async function listDoctorsInClinic(clinicId: string): Promise<Doctor[]> {
-  const snap = await clinicQuery(COLLECTIONS.doctors, clinicId).get();
-  return snap.docs.map((d) => serializeDoc<Doctor>(d.id, d.data()));
+  return listClinicDocs<Doctor>(COLLECTIONS.doctors, clinicId);
 }
 
 export async function listAppointmentsForPatient(

@@ -94,6 +94,34 @@ export function getCollection(
 }
 
 /**
+ * Queries clinic-owned records using Firestore's automatic single-field
+ * `clinicId` index (no composite index dependency), then enforces soft-delete
+ * filtering on the server.
+ */
+export async function listClinicDocs<
+  T extends { id: string; clinicId: string; deletedAt?: string | null },
+>(
+  name: CollectionName,
+  clinicId: string,
+  options: { includeDeleted?: boolean; db?: Firestore } = {}
+): Promise<T[]> {
+  const scoped = withTenant(clinicId, {}, { includeDeleted: options.includeDeleted });
+  const db = options.db ?? getAdminDb();
+  const snap = await db
+    .collection(name)
+    .where("clinicId", "==", scoped.clinicId)
+    .get();
+
+  return snap.docs
+    .map((d) => serializeDoc<T>(d.id, d.data()))
+    .filter((doc) => {
+      if (doc.clinicId !== scoped.clinicId) return false;
+      if (!options.includeDeleted && doc.deletedAt != null) return false;
+      return true;
+    });
+}
+
+/**
  * Returns a Firestore Query strictly scoped to clinicId and non-deleted rows.
  */
 export function clinicQuery(

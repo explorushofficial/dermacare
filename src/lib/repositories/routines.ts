@@ -6,8 +6,8 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import type { AuthenticatedActor } from "@/lib/firebase/auth";
 import {
   COLLECTIONS,
-  clinicQuery,
   getClinicDocument,
+  listClinicDocs,
   listClinicDocsForPatient,
   nowIso,
   serializeDoc,
@@ -366,11 +366,12 @@ export async function listRoutineVersions(
 ): Promise<RoutineVersion[]> {
   const snap = await getAdminDb()
     .collection(COLLECTIONS.routineVersions)
-    .where("clinicId", "==", clinicId)
     .where("routineId", "==", routineId)
-    .orderBy("version", "desc")
     .get();
-  return snap.docs.map((d) => serializeDoc<RoutineVersion>(d.id, d.data()));
+  return snap.docs
+    .map((d) => serializeDoc<RoutineVersion>(d.id, d.data()))
+    .filter((v) => v.clinicId === clinicId)
+    .sort((a, b) => b.version - a.version);
 }
 
 async function syncProductUsagesForPublishedRoutine(
@@ -1040,10 +1041,9 @@ export async function runRefillReminderEvaluation(
   queuedPendingProvider: number;
   internalOnlyNoConsentOrConfig: number;
 }> {
-  const snap = await clinicQuery(COLLECTIONS.productUsages, actor.clinicId)
-    .where("reminderStatus", "==", "scheduled")
-    .get();
-  const usages = snap.docs.map((d) => serializeDoc<ProductUsage>(d.id, d.data()));
+  const usages = (
+    await listClinicDocs<ProductUsage>(COLLECTIONS.productUsages, actor.clinicId)
+  ).filter((u) => u.reminderStatus === "scheduled");
 
   const statuses = getIntegrationStatuses();
   const hasConnectedMessenger = statuses.some(
@@ -1101,8 +1101,7 @@ export async function runRefillReminderEvaluation(
 export async function listSkincareProducts(
   clinicId: string
 ): Promise<SkincareProduct[]> {
-  const snap = await clinicQuery(COLLECTIONS.skincareProducts, clinicId).get();
-  return snap.docs.map((d) => serializeDoc<SkincareProduct>(d.id, d.data()));
+  return listClinicDocs<SkincareProduct>(COLLECTIONS.skincareProducts, clinicId);
 }
 
 export interface RoutineCrmDashboardData {
@@ -1133,27 +1132,24 @@ export async function buildRoutineCrmDashboard(
     patientId?: string;
   } = {}
 ): Promise<RoutineCrmDashboardData> {
-  const [patientsSnap, routinesSnap, completionsSnap, usagesSnap, refillsSnap] =
+  const [patientsList, routinesRaw, completionsRaw, usages, refillsRaw] =
     await Promise.all([
-      clinicQuery(COLLECTIONS.patients, actor.clinicId).get(),
-      clinicQuery(COLLECTIONS.skincareRoutines, actor.clinicId).get(),
-      clinicQuery(COLLECTIONS.routineCompletions, actor.clinicId).limit(500).get(),
-      clinicQuery(COLLECTIONS.productUsages, actor.clinicId).get(),
-      clinicQuery(COLLECTIONS.refillRequests, actor.clinicId)
-        .orderBy("respondedAt", "desc")
-        .limit(100)
-        .get(),
+      listClinicDocs<Patient>(COLLECTIONS.patients, actor.clinicId),
+      listClinicDocs<SkincareRoutine>(COLLECTIONS.skincareRoutines, actor.clinicId),
+      listClinicDocs<RoutineCompletion>(
+        COLLECTIONS.routineCompletions,
+        actor.clinicId
+      ),
+      listClinicDocs<ProductUsage>(COLLECTIONS.productUsages, actor.clinicId),
+      listClinicDocs<RefillRequest>(COLLECTIONS.refillRequests, actor.clinicId),
     ]);
 
   const patientMap = new Map<string, Patient>();
-  for (const d of patientsSnap.docs) {
-    const p = serializeDoc<Patient>(d.id, d.data());
+  for (const p of patientsList) {
     patientMap.set(p.id, p);
   }
 
-  let routines = routinesSnap.docs.map((d) =>
-    serializeDoc<SkincareRoutine>(d.id, d.data())
-  );
+  let routines = routinesRaw;
   if (filters.doctorId) {
     routines = routines.filter((r) => r.doctorId === filters.doctorId);
   }
@@ -1164,15 +1160,10 @@ export async function buildRoutineCrmDashboard(
     routines = routines.filter((r) => r.patientId === filters.patientId);
   }
 
-  const completions = completionsSnap.docs.map((d) =>
-    serializeDoc<RoutineCompletion>(d.id, d.data())
-  );
-  const usages = usagesSnap.docs.map((d) =>
-    serializeDoc<ProductUsage>(d.id, d.data())
-  );
-  const refills = refillsSnap.docs.map((d) =>
-    serializeDoc<RefillRequest>(d.id, d.data())
-  );
+  const completions = completionsRaw.slice(0, 500);
+  const refills = refillsRaw
+    .sort((a, b) => b.respondedAt.localeCompare(a.respondedAt))
+    .slice(0, 100);
 
   const enrichedRoutines = routines.map((r) => {
     const patCompletions = completions.filter((c) => c.patientId === r.patientId);

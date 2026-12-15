@@ -133,9 +133,12 @@ export function SkinJourneyWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (patient?.id) {
-      void loadBundle(patient.id);
-    }
+    if (!patient?.id) return;
+    const pid = patient.id;
+    const t = setTimeout(() => {
+      void loadBundle(pid);
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadBundle, patient?.id]);
 
   const photos = useMemo(() => bundle?.photos ?? [], [bundle?.photos]);

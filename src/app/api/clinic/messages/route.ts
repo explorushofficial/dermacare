@@ -4,7 +4,12 @@ import { DomainError, handleApiError } from "@/lib/api-response";
 import { writeAuditLog } from "@/lib/audit";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { requireSessionActor } from "@/lib/firebase/auth";
-import { COLLECTIONS, clinicQuery, nowIso, serializeDoc } from "@/lib/firebase/firestore";
+import {
+  COLLECTIONS,
+  listClinicDocs,
+  listClinicDocsForPatient,
+  nowIso,
+} from "@/lib/firebase/firestore";
 import { getPatientInClinic } from "@/lib/repositories/core";
 import { requirePermission } from "@/lib/rbac";
 import type { ClinicMessage } from "@/types/domain";
@@ -25,15 +30,19 @@ export async function GET(req: NextRequest) {
     requirePermission(actor, "message:read");
 
     const patientId = req.nextUrl.searchParams.get("patientId");
-    let query = clinicQuery(COLLECTIONS.clinicMessages, actor.clinicId);
-    if (patientId) {
-      query = query.where("patientId", "==", patientId);
-    }
-
-    const snap = await query.orderBy("createdAt", "desc").limit(50).get();
-    const messages = snap.docs.map((d) =>
-      serializeDoc<ClinicMessage>(d.id, d.data())
-    );
+    const rows = patientId
+      ? await listClinicDocsForPatient<ClinicMessage>(
+          COLLECTIONS.clinicMessages,
+          actor.clinicId,
+          patientId
+        )
+      : await listClinicDocs<ClinicMessage>(
+          COLLECTIONS.clinicMessages,
+          actor.clinicId
+        );
+    const messages = rows
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 50);
     return NextResponse.json({ messages });
   } catch (err) {
     return handleApiError(err);

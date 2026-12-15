@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import { getSessionActor } from "@/lib/firebase/auth";
 import {
-  SESSION_COOKIE_NAME,
   SINGLE_CLINIC_ID,
   type AuthenticatedUser,
   type AuthRole,

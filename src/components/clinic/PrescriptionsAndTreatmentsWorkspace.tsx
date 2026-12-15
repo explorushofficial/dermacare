@@ -114,9 +114,12 @@ export function PrescriptionsAndTreatmentsWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (patient?.id) {
-      void loadData(patient.id);
-    }
+    if (!patient?.id) return;
+    const pid = patient.id;
+    const t = setTimeout(() => {
+      void loadData(pid);
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadData, patient?.id]);
 
   const handleIssueRx = async (e: React.FormEvent) => {

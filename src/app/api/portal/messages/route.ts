@@ -2,7 +2,7 @@ import { connection, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { DomainError, handleApiError } from "@/lib/api-response";
 import { requireSessionActor } from "@/lib/firebase/auth";
-import { COLLECTIONS, clinicQuery, serializeDoc } from "@/lib/firebase/firestore";
+import { COLLECTIONS, listClinicDocsForPatient } from "@/lib/firebase/firestore";
 import { createPatientPortalMessage } from "@/lib/repositories/passport";
 import type { ClinicMessage } from "@/types/domain";
 
@@ -19,14 +19,13 @@ export async function GET(req: NextRequest) {
       throw new DomainError("FORBIDDEN", "Patient session required", 403);
     }
 
-    const snap = await clinicQuery(COLLECTIONS.clinicMessages, actor.clinicId)
-      .where("patientId", "==", actor.patientId)
-      .where("visibleToPatient", "==", true)
-      .where("isInternalNote", "==", false)
-      .get();
-
-    const messages = snap.docs
-      .map((d) => serializeDoc<ClinicMessage>(d.id, d.data()))
+    const rows = await listClinicDocsForPatient<ClinicMessage>(
+      COLLECTIONS.clinicMessages,
+      actor.clinicId,
+      actor.patientId
+    );
+    const messages = rows
+      .filter((m) => m.visibleToPatient === true && m.isInternalNote === false)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
     return NextResponse.json({ messages });

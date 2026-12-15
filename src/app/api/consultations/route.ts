@@ -6,9 +6,9 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { requireSessionActor } from "@/lib/firebase/auth";
 import {
   COLLECTIONS,
-  clinicQuery,
+  listClinicDocs,
+  listClinicDocsForPatient,
   nowIso,
-  serializeDoc,
 } from "@/lib/firebase/firestore";
 import { getPatientInClinic } from "@/lib/repositories/core";
 import { requirePermission } from "@/lib/rbac";
@@ -33,15 +33,19 @@ export async function GET(req: NextRequest) {
     requirePermission(actor, "clinical:read");
 
     const patientId = req.nextUrl.searchParams.get("patientId");
-    let query = clinicQuery(COLLECTIONS.consultations, actor.clinicId);
-    if (patientId) {
-      query = query.where("patientId", "==", patientId);
-    }
-
-    const snap = await query.orderBy("visitDate", "desc").limit(50).get();
-    const consultations = snap.docs.map((d) =>
-      serializeDoc<Consultation>(d.id, d.data())
-    );
+    const rows = patientId
+      ? await listClinicDocsForPatient<Consultation>(
+          COLLECTIONS.consultations,
+          actor.clinicId,
+          patientId
+        )
+      : await listClinicDocs<Consultation>(
+          COLLECTIONS.consultations,
+          actor.clinicId
+        );
+    const consultations = rows
+      .sort((a, b) => b.visitDate.localeCompare(a.visitDate))
+      .slice(0, 50);
     return NextResponse.json({ consultations });
   } catch (err) {
     return handleApiError(err);

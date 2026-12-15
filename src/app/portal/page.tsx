@@ -1,9 +1,9 @@
 import React, { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
+import { PortalNavbar } from "@/components/portal/PortalNavbar";
 import { SkinPassportClient } from "@/components/portal/SkinPassportClient";
 import { PublicFooter } from "@/components/public/PublicFooter";
-import { PublicNavbar } from "@/components/public/PublicNavbar";
 import { getSessionActor } from "@/lib/firebase/auth";
 import {
   buildPatientSkinPassport,
@@ -37,7 +37,7 @@ async function PatientPortalGate() {
 export default function PatientPortalPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1F2421]">
-      <PublicNavbar />
+      <PortalNavbar />
       <main className="flex-1">
         <Suspense
           fallback={

@@ -45,9 +45,12 @@ export function ClinicMessagesWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (patient?.id) {
-      void loadMessages(patient.id);
-    }
+    if (!patient?.id) return;
+    const pid = patient.id;
+    const t = setTimeout(() => {
+      void loadMessages(pid);
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadMessages, patient?.id]);
 
   const handleSend = async (e: React.FormEvent) => {

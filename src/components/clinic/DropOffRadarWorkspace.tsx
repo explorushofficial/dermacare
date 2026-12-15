@@ -95,7 +95,10 @@ export function DropOffRadarWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadRadar();
+    const t = setTimeout(() => {
+      void loadRadar();
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadRadar]);
 
   const tasks = useMemo(() => {

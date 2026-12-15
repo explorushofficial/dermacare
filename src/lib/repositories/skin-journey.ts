@@ -720,13 +720,12 @@ export async function listObservationHistory(
 ): Promise<AnatomicalMapRecord[]> {
   const snap = await getAdminDb()
     .collection(COLLECTIONS.anatomicalMapRecords)
-    .where("clinicId", "==", clinicId)
     .where("observationId", "==", observationId)
-    .orderBy("version", "desc")
     .get();
-  return snap.docs.map((d) =>
-    serializeDoc<AnatomicalMapRecord>(d.id, d.data())
-  );
+  return snap.docs
+    .map((d) => serializeDoc<AnatomicalMapRecord>(d.id, d.data()))
+    .filter((r) => r.clinicId === clinicId)
+    .sort((a, b) => b.version - a.version);
 }
 
 export async function createClinicalObservation(

@@ -3,8 +3,7 @@ import { DomainError, handleApiError } from "@/lib/api-response";
 import { requireSessionActor } from "@/lib/firebase/auth";
 import {
   COLLECTIONS,
-  clinicQuery,
-  serializeDoc,
+  listClinicDocsForPatient,
 } from "@/lib/firebase/firestore";
 import {
   CreatePackageSchema,
@@ -23,21 +22,20 @@ export async function GET(req: NextRequest) {
       throw new DomainError("PATIENT_ID_REQUIRED", "patientId is required", 400);
     }
 
-    const [pkgSnap, sessSnap] = await Promise.all([
-      clinicQuery(COLLECTIONS.treatmentPackages, actor.clinicId)
-        .where("patientId", "==", patientId)
-        .get(),
-      clinicQuery(COLLECTIONS.treatmentSessions, actor.clinicId)
-        .where("patientId", "==", patientId)
-        .get(),
+    const [packages, rawSessions] = await Promise.all([
+      listClinicDocsForPatient<TreatmentPackage>(
+        COLLECTIONS.treatmentPackages,
+        actor.clinicId,
+        patientId
+      ),
+      listClinicDocsForPatient<TreatmentSession>(
+        COLLECTIONS.treatmentSessions,
+        actor.clinicId,
+        patientId
+      ),
     ]);
 
-    const packages = pkgSnap.docs.map((d) =>
-      serializeDoc<TreatmentPackage>(d.id, d.data())
-    );
-    let sessions = sessSnap.docs.map((d) =>
-      serializeDoc<TreatmentSession>(d.id, d.data())
-    );
+    let sessions = rawSessions;
 
     // Therapist access scoped to assigned sessions only
     if (actor.role === "therapist") {
