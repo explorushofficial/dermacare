@@ -1,10 +1,14 @@
-import { ClinicProtectedWrapper } from "@/components/clinic/ClinicProtectedWrapper";
+import { Suspense } from "react";
+import { AppShell } from "@/components/layout/AppShell";
 import { DoctorAppointmentsClient } from "@/components/doctor/DoctorAppointmentsClient";
+import { DashboardSkeleton } from "@/components/ui/DashboardSkeleton";
 
 export default function DoctorAppointmentsPage() {
   return (
-    <ClinicProtectedWrapper featureKey="doctor-calendar">
-      <DoctorAppointmentsClient />
-    </ClinicProtectedWrapper>
+    <AppShell>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DoctorAppointmentsClient />
+      </Suspense>
+    </AppShell>
   );
 }

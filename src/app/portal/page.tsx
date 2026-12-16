@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { PortalNavbar } from "@/components/portal/PortalNavbar";
 import { SkinPassportClient } from "@/components/portal/SkinPassportClient";
 import { PublicFooter } from "@/components/public/PublicFooter";
+import { DashboardSkeleton } from "@/components/ui/DashboardSkeleton";
 import { getSessionActor } from "@/lib/firebase/auth";
 import {
   buildPatientSkinPassport,
@@ -39,13 +40,7 @@ export default function PatientPortalPage() {
     <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1F2421]">
       <PortalNavbar />
       <main className="flex-1">
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-[1200px] px-4 py-12 text-center text-sm text-[#5E6661]">
-              Verifying your Skin Passport session...
-            </div>
-          }
-        >
+        <Suspense fallback={<DashboardSkeleton />}>
           <PatientPortalGate />
         </Suspense>
       </main>

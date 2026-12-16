@@ -305,3 +305,23 @@ export interface SchedulingActor {
   doctorId?: string;
   branchIds?: string[];
 }
+
+export interface AppNotification {
+  id: string;
+  clinicId: string;
+  recipientType: "doctor" | "patient" | "clinic";
+  recipientId: string;
+  appointmentId: string;
+  bookingReference: string;
+  title: string;
+  message: string;
+  eventType:
+    | "booked"
+    | "confirmed"
+    | "rejected"
+    | "cancelled"
+    | "rescheduled"
+    | "completed";
+  read: boolean;
+  createdAt: TimestampIso;
+}
