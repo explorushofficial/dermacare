@@ -6,7 +6,6 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import type { AuthenticatedActor } from "@/lib/firebase/auth";
 import {
   COLLECTIONS,
-  clinicQuery,
   getClinicDocument,
   listClinicDocs,
   listClinicDocsForPatient,
