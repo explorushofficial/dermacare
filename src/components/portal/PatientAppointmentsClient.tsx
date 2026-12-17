@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Bell,
   Calendar,
   CheckCircle2,
   Clock,
@@ -12,9 +13,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import type { ComputedTimeSlot } from "@/lib/scheduling/availability";
 import { canCancelStatus, canRescheduleStatus } from "@/lib/scheduling/state-machine";
-import type { AppointmentRecord, AppointmentStatus } from "@/types/scheduling";
+import type {
+  AppNotification,
+  AppointmentRecord,
+  AppointmentStatus,
+} from "@/types/scheduling";
 import { cn } from "@/utils/cn";
 
 type PortalAptTab =
@@ -26,6 +32,7 @@ type PortalAptTab =
 
 export function PatientAppointmentsClient() {
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +56,12 @@ export function PatientAppointmentsClient() {
   const loadAppointments = useCallback(async () => {
     setError(null);
     try {
-      const res = await fetch("/api/scheduling/appointments", {
-        cache: "no-store",
-      });
+      const [res, notifRes] = await Promise.all([
+        fetchWithTimeout("/api/scheduling/appointments", { cache: "no-store" }),
+        fetchWithTimeout("/api/scheduling/notifications", {
+          cache: "no-store",
+        }).catch(() => null),
+      ]);
       if (res.status === 401) {
         setAuthRequired(true);
         return;
@@ -66,6 +76,12 @@ export function PatientAppointmentsClient() {
         );
       }
       setAppointments(json.data.appointments);
+      if (notifRes && notifRes.ok) {
+        const nj = (await notifRes.json()) as {
+          data?: { notifications: AppNotification[] };
+        };
+        setNotifications(nj.data?.notifications ?? []);
+      }
       setAuthRequired(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Load error.");
@@ -347,9 +363,42 @@ export function PatientAppointmentsClient() {
         </div>
       )}
 
+      {notifications.some((n) => !n.read) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1F4D3A]/30 bg-[#E3EEE8]/50 px-4 py-3 text-xs text-[#1F2421]">
+          <span className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-[#1F4D3A] shrink-0" />
+            <span>
+              <strong>{notifications.find((n) => !n.read)?.title}:</strong>{" "}
+              {notifications.find((n) => !n.read)?.message}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={async () => {
+              await fetchWithTimeout("/api/scheduling/notifications", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({}),
+              }).catch(() => undefined);
+              setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+            }}
+            className="font-semibold text-[#1F4D3A] hover:underline"
+          >
+            Mark read
+          </button>
+        </div>
+      )}
+
       {error && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-800">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-800">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadAppointments()}
+            className="rounded-lg bg-red-700 px-3 py-1 font-semibold text-white hover:bg-red-800"
+          >
+            Retry
+          </button>
         </div>
       )}
 

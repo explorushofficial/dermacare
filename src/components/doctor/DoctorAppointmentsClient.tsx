@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  Bell,
   Calendar as CalendarIcon,
   CalendarClock,
   CheckCircle2,
@@ -17,8 +18,10 @@ import {
   X,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import type { ComputedTimeSlot } from "@/lib/scheduling/availability";
 import type {
+  AppNotification,
   AppointmentHistoryEntry,
   AppointmentRecord,
   AppointmentStatus,
@@ -109,14 +112,23 @@ function getKolkataTodayYmd(): string {
 
 export function DoctorAppointmentsClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialStatusParam = searchParams.get("status") as
+    | AppointmentStatus
+    | "today"
+    | null;
+
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [todayYmd, setTodayYmd] = useState("");
   const [focusDate, setFocusDate] = useState("");
   const [view, setView] = useState<CalendarView>("week");
 
   // Filters
-  const [kpiFilter, setKpiFilter] = useState<"all" | "today" | AppointmentStatus>("all");
+  const [kpiFilter, setKpiFilter] = useState<"all" | "today" | AppointmentStatus>(
+    initialStatusParam || "all"
+  );
   const [branchFilter, setBranchFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [doctorFilter, setDoctorFilter] = useState("");
@@ -145,9 +157,12 @@ export function DoctorAppointmentsClient() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [catRes, apptRes] = await Promise.all([
-        fetch("/api/scheduling/catalog", { cache: "no-store" }).then((r) => r.json()),
-        fetch("/api/scheduling/appointments", { cache: "no-store" }).then((r) => r.json()),
+      const [catRes, apptRes, notifRes] = await Promise.all([
+        fetchWithTimeout("/api/scheduling/catalog", { cache: "no-store" }).then((r) => r.json()),
+        fetchWithTimeout("/api/scheduling/appointments", { cache: "no-store" }).then((r) => r.json()),
+        fetchWithTimeout("/api/scheduling/notifications", { cache: "no-store" })
+          .then((r) => r.json())
+          .catch(() => ({ data: { notifications: [] } })),
       ]);
       if (catRes?.data) {
         setCatalog(catRes.data);
@@ -156,6 +171,7 @@ export function DoctorAppointmentsClient() {
         throw new Error(apptRes.error.message || "Failed to load appointments.");
       }
       setAppointments(apptRes?.data?.appointments ?? []);
+      setNotifications(notifRes?.data?.notifications ?? []);
       const today = getKolkataTodayYmd();
       setTodayYmd((prev) => prev || today);
       setFocusDate((prev) => prev || today);
@@ -398,9 +414,44 @@ export function DoctorAppointmentsClient() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="rounded-lg bg-rose-700 px-3 py-1 font-semibold text-white hover:bg-rose-800"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {notifications.some((n) => !n.read) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#1F4D3A]/30 bg-[#E3EEE8]/50 px-4 py-2.5 text-xs text-[#1F2421]">
+          <span className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-[#1F4D3A] shrink-0" />
+            <span>
+              <strong>{notifications.find((n) => !n.read)?.title}:</strong>{" "}
+              {notifications.find((n) => !n.read)?.message}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={async () => {
+              await fetchWithTimeout("/api/scheduling/notifications", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({}),
+              }).catch(() => undefined);
+              setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+            }}
+            className="font-semibold text-[#1F4D3A] hover:underline"
+          >
+            Mark notifications read
+          </button>
         </div>
       )}
 
@@ -841,7 +892,7 @@ export function DoctorAppointmentsClient() {
                         onClick={() => handleTransition(detail.appointment.id, "Confirmed")}
                         className="rounded-[9px] bg-[#1F4D3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#183D2E]"
                       >
-                        Confirm
+                        Accept Request
                       </button>
                     )}
                     {detail.appointment.status === "Confirmed" && (
@@ -915,11 +966,17 @@ export function DoctorAppointmentsClient() {
                         type="button"
                         disabled={Boolean(busyAction)}
                         onClick={() =>
-                          handleTransition(detail.appointment.id, "Cancelled", "Cancelled by clinic")
+                          handleTransition(
+                            detail.appointment.id,
+                            "Cancelled",
+                            detail.appointment.status === "Pending"
+                              ? "Rejected by doctor"
+                              : "Cancelled by clinic"
+                          )
                         }
                         className="rounded-[9px] border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
                       >
-                        Cancel
+                        {detail.appointment.status === "Pending" ? "Reject Request" : "Cancel"}
                       </button>
                     )}
                   </div>

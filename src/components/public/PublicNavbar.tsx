@@ -1,17 +1,24 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Menu, ShieldCheck, Sparkles, X } from "lucide-react";
+import {
+  ChevronDown,
+  LogIn,
+  Menu,
+  Sparkles,
+  Stethoscope,
+  User,
+  X,
+} from "lucide-react";
 import { cn } from "@/utils/cn";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Skin Care", href: "/services?category=skin" },
-  { label: "Hair Care", href: "/services?category=hair" },
-  { label: "About Doctor", href: "/about" },
-  { label: "Our Clinic", href: "/clinic-info" },
+  { label: "Treatments", href: "/services" },
+  { label: "About", href: "/about" },
+  { label: "Clinic", href: "/clinic-info" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -62,6 +69,36 @@ function DesktopNavLinks({ pathname }: { pathname: string }) {
 export function PublicNavbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [mobileSignInOpen, setMobileSignInOpen] = useState(false);
+  const signInRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        signInRef.current &&
+        !signInRef.current.contains(event.target as Node)
+      ) {
+        setSignInOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSignInOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const isAuthRoute =
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/clinic/login";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E2D9] bg-[#FAF8F4]/95 backdrop-blur-md">
@@ -104,28 +141,81 @@ export function PublicNavbar() {
         </Suspense>
 
         {/* Public Actions */}
-        <div className="hidden items-center gap-2 lg:flex">
-          <Link
-            href="/clinic/login"
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-[#F3F1EC] px-3 py-2 text-[12.5px] font-semibold text-[#1F4D3A] transition-colors hover:border-[#A9C3B0] hover:bg-[#E3EEE8] whitespace-nowrap"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Clinic Staff
-          </Link>
-          <Link
-            href="/portal"
-            className={cn(
-              "rounded-[10px] border px-3 py-2 text-[12.5px] font-medium transition-colors whitespace-nowrap",
-              pathname === "/login" || pathname === "/register"
-                ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
-                : "border-[#E6E2D9] bg-white text-[#1F2421] hover:border-[#A9C3B0] hover:bg-[#F3F1EC]"
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <div className="relative" ref={signInRef}>
+            <button
+              type="button"
+              onClick={() => setSignInOpen((v) => !v)}
+              aria-expanded={signInOpen}
+              aria-haspopup="menu"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-[10px] border px-3.5 py-2 text-[13px] font-medium transition-colors whitespace-nowrap",
+                isAuthRoute || signInOpen
+                  ? "border-[#1F4D3A] bg-[#E3EEE8] text-[#1F4D3A]"
+                  : "border-[#E6E2D9] bg-white text-[#1F2421] hover:border-[#A9C3B0] hover:bg-[#F3F1EC]"
+              )}
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign In</span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform",
+                  signInOpen && "rotate-180"
+                )}
+                aria-hidden="true"
+              />
+            </button>
+
+            {signInOpen && (
+              <div
+                role="menu"
+                aria-label="Sign in options"
+                className="absolute right-0 top-full mt-2 w-60 rounded-[12px] border border-[#E6E2D9] bg-white p-1.5 shadow-elevated z-50"
+              >
+                <Link
+                  href="/login"
+                  role="menuitem"
+                  onClick={() => setSignInOpen(false)}
+                  className="flex items-start gap-2.5 rounded-[9px] px-3 py-2.5 transition-colors hover:bg-[#FAF8F4]"
+                >
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E3EEE8] text-[#1F4D3A]">
+                    <User className="h-3.5 w-3.5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold text-[#1F2421]">
+                      Patient Login
+                    </p>
+                    <p className="text-[11px] text-[#5E6661]">
+                      Appointments, routines &amp; skin progress
+                    </p>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/clinic/login"
+                  role="menuitem"
+                  onClick={() => setSignInOpen(false)}
+                  className="mt-0.5 flex items-start gap-2.5 rounded-[9px] px-3 py-2.5 transition-colors hover:bg-[#FAF8F4]"
+                >
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E3EEE8] text-[#1F4D3A]">
+                    <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold text-[#1F2421]">
+                      Doctor Login
+                    </p>
+                    <p className="text-[11px] text-[#5E6661]">
+                      Doctor schedule &amp; clinic staff portal
+                    </p>
+                  </div>
+                </Link>
+              </div>
             )}
-          >
-            Patient Portal
-          </Link>
+          </div>
+
           <Link
             href="/book"
-            className="rounded-[10px] bg-[#1F4D3A] px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-card transition-colors hover:bg-[#183D2E] whitespace-nowrap"
+            className="rounded-[10px] bg-[#1F4D3A] px-4 py-2 text-[13px] font-semibold text-white shadow-card transition-colors hover:bg-[#183D2E] whitespace-nowrap"
           >
             Book Consultation
           </Link>
@@ -139,7 +229,11 @@ export function PublicNavbar() {
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#E6E2D9] bg-white text-[#1F2421] lg:hidden"
         >
-          {mobileOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+          {mobileOpen ? (
+            <X className="h-4.5 w-4.5" />
+          ) : (
+            <Menu className="h-4.5 w-4.5" />
+          )}
         </button>
       </div>
 
@@ -158,21 +252,52 @@ export function PublicNavbar() {
               </Link>
             ))}
           </nav>
+
           <div className="mt-4 flex flex-col gap-2 border-t border-[#F3F1EC] pt-4">
-            <Link
-              href="/clinic/login"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-[10px] border border-[#A9C3B0] bg-[#E3EEE8] px-4 py-2.5 text-center text-sm font-semibold text-[#1F4D3A]"
+            <button
+              type="button"
+              onClick={() => setMobileSignInOpen((v) => !v)}
+              aria-expanded={mobileSignInOpen}
+              className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-4 py-2.5 text-sm font-medium text-[#1F2421]"
             >
-              Clinic Staff Login
-            </Link>
-            <Link
-              href="/portal"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-[10px] border border-[#E6E2D9] bg-[#FAF8F4] px-4 py-2.5 text-center text-sm font-medium text-[#1F2421]"
-            >
-              Patient Portal
-            </Link>
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>Sign In</span>
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 transition-transform",
+                  mobileSignInOpen && "rotate-180"
+                )}
+                aria-hidden="true"
+              />
+            </button>
+
+            {mobileSignInOpen && (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => {
+                    setMobileSignInOpen(false);
+                    setMobileOpen(false);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[#E6E2D9] bg-white px-3 py-2 text-xs font-semibold text-[#1F2421]"
+                >
+                  <User className="h-3.5 w-3.5 text-[#1F4D3A]" />
+                  Patient Login
+                </Link>
+                <Link
+                  href="/clinic/login"
+                  onClick={() => {
+                    setMobileSignInOpen(false);
+                    setMobileOpen(false);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[#A9C3B0] bg-[#E3EEE8] px-3 py-2 text-xs font-semibold text-[#1F4D3A]"
+                >
+                  <Stethoscope className="h-3.5 w-3.5 text-[#1F4D3A]" />
+                  Doctor Login
+                </Link>
+              </div>
+            )}
+
             <Link
               href="/book"
               onClick={() => setMobileOpen(false)}

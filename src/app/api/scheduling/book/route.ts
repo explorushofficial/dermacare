@@ -44,10 +44,13 @@ export async function POST(req: NextRequest) {
         email: result.patient.email ?? "",
         patientId: result.patient.id,
       });
+      const isHttps =
+        req.nextUrl.protocol === "https:" ||
+        req.headers.get("x-forwarded-proto") === "https";
       res.cookies.set(SESSION_COOKIE_NAME, token, {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: isHttps,
         path: "/",
         maxAge: 60 * 60 * 8,
       });

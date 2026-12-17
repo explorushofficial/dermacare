@@ -31,6 +31,7 @@ import {
   normalizeIndianMobile,
 } from "@/lib/scheduling/timezone";
 import type {
+  AppNotification,
   AppointmentHistoryEntry,
   AppointmentRecord,
   AppointmentStatus,
@@ -1296,6 +1297,18 @@ export async function createAtomicBooking(
       patientId: txResult.patient.id,
       summary: `Booked ${txResult.appointment.appointmentTypeName} (${txResult.appointment.bookingReference}) on ${txResult.appointment.localDate} at ${txResult.appointment.localTimeLabel}`,
     });
+    await createAppNotification({
+      clinicId,
+      recipientType: "doctor",
+      recipientId: txResult.appointment.doctorId,
+      appointmentId: txResult.appointment.id,
+      bookingReference: txResult.appointment.bookingReference,
+      title: txResult.appointment.isWalkIn
+        ? "Walk-In Patient Checked In"
+        : "New Appointment Request",
+      message: `${txResult.appointment.patientName} scheduled ${txResult.appointment.appointmentTypeName} for ${txResult.appointment.localDate} at ${txResult.appointment.localTimeLabel} (${txResult.appointment.bookingReference}).`,
+      eventType: "booked",
+    });
   }
 
   return txResult;
@@ -1696,6 +1709,55 @@ export async function transitionAppointmentStatus(
     summary: `Appointment ${updated.bookingReference} moved to ${input.nextStatus}`,
   });
 
+  const actorRole = mapAuthRoleToUserRole(actor.role);
+  if (input.nextStatus === "Confirmed") {
+    await createAppNotification({
+      clinicId: actor.clinicId,
+      recipientType: "patient",
+      recipientId: updated.patientId,
+      appointmentId: updated.id,
+      bookingReference: updated.bookingReference,
+      title: "Appointment Confirmed",
+      message: `${updated.doctorName} confirmed ${updated.bookingReference} on ${updated.localDate} at ${updated.localTimeLabel}.`,
+      eventType: "confirmed",
+    });
+  } else if (input.nextStatus === "Cancelled") {
+    if (actorRole === "patient") {
+      await createAppNotification({
+        clinicId: actor.clinicId,
+        recipientType: "doctor",
+        recipientId: updated.doctorId,
+        appointmentId: updated.id,
+        bookingReference: updated.bookingReference,
+        title: "Appointment Cancelled by Patient",
+        message: `${updated.patientName} cancelled ${updated.bookingReference} (${updated.localDate} at ${updated.localTimeLabel}).`,
+        eventType: "cancelled",
+      });
+    } else {
+      await createAppNotification({
+        clinicId: actor.clinicId,
+        recipientType: "patient",
+        recipientId: updated.patientId,
+        appointmentId: updated.id,
+        bookingReference: updated.bookingReference,
+        title: "Appointment Declined / Cancelled",
+        message: `${updated.bookingReference} (${updated.localDate} at ${updated.localTimeLabel}) was cancelled by the clinic${input.reason ? `: ${input.reason}` : "."}`,
+        eventType: "rejected",
+      });
+    }
+  } else if (input.nextStatus === "Completed") {
+    await createAppNotification({
+      clinicId: actor.clinicId,
+      recipientType: "patient",
+      recipientId: updated.patientId,
+      appointmentId: updated.id,
+      bookingReference: updated.bookingReference,
+      title: "Consultation Completed",
+      message: `Your visit ${updated.bookingReference} with ${updated.doctorName} has been marked completed.`,
+      eventType: "completed",
+    });
+  }
+
   return updated;
 }
 
@@ -1943,6 +2005,18 @@ export async function rescheduleAppointment(
     patientId: result.patientId,
     reason: input.reason,
     summary: `Rescheduled ${result.bookingReference} to ${result.localDate} ${result.localTimeLabel}`,
+  });
+
+  const actorRole = mapAuthRoleToUserRole(actor.role);
+  await createAppNotification({
+    clinicId: actor.clinicId,
+    recipientType: actorRole === "patient" ? "doctor" : "patient",
+    recipientId: actorRole === "patient" ? result.doctorId : result.patientId,
+    appointmentId: result.id,
+    bookingReference: result.bookingReference,
+    title: "Appointment Rescheduled",
+    message: `${result.bookingReference} moved to ${result.localDate} at ${result.localTimeLabel}.`,
+    eventType: "rescheduled",
   });
 
   return result;
@@ -2278,4 +2352,64 @@ export async function computeSchedulingAnalytics(
     byType,
     peakHours,
   };
+}
+
+// ==========================================
+// In-App Notifications (Doctor & Patient Sync)
+// ==========================================
+
+async function createAppNotification(
+  input: Omit<AppNotification, "id" | "read" | "createdAt">
+): Promise<AppNotification> {
+  const ref = clinicSubcollection(input.clinicId, "notifications").doc();
+  const doc: AppNotification = {
+    ...input,
+    id: ref.id,
+    read: false,
+    createdAt: nowIso(),
+  };
+  await ref.set(doc);
+  return doc;
+}
+
+export async function listNotificationsForActor(
+  actor: SchedulingActor
+): Promise<AppNotification[]> {
+  await ensureClinicSchedulingSeeded(actor.clinicId);
+  const role = mapAuthRoleToUserRole(actor.role);
+  const col = clinicSubcollection(actor.clinicId, "notifications");
+
+  let docs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+  if (role === "patient") {
+    const ids = await getAuthorizedPatientIdsForActor(actor);
+    if (ids.length === 1) {
+      docs = (await col.where("recipientId", "==", ids[0]!).get()).docs;
+    } else if (ids.length > 1) {
+      docs = (await col.where("recipientId", "in", ids.slice(0, 10)).get()).docs;
+    }
+  } else if (role === "dermatologist" && actor.doctorId) {
+    docs = (await col.where("recipientId", "==", actor.doctorId).get()).docs;
+  } else {
+    docs = (await col.limit(40).get()).docs;
+  }
+
+  return docs
+    .map((d) => serializeDoc<AppNotification>(d.id, d.data()))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 25);
+}
+
+export async function markNotificationReadForActor(
+  actor: SchedulingActor,
+  notificationId?: string
+): Promise<void> {
+  const items = await listNotificationsForActor(actor);
+  const col = clinicSubcollection(actor.clinicId, "notifications");
+  const targets = notificationId
+    ? items.filter((n) => n.id === notificationId && !n.read)
+    : items.filter((n) => !n.read);
+
+  await Promise.all(
+    targets.map((n) => col.doc(n.id).update({ read: true }))
+  );
 }

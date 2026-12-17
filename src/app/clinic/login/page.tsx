@@ -85,7 +85,10 @@ function ClinicLoginInner() {
     const allowedTarget =
       nextPath.startsWith("/clinic") ||
       nextPath.startsWith("/doctor") ||
-      nextPath.startsWith("/consultations");
+      nextPath.startsWith("/consultations") ||
+      nextPath.startsWith("/appointments") ||
+      nextPath.startsWith("/patients") ||
+      nextPath.startsWith("/settings");
     if (allowedTarget) {
       router.push(nextPath);
     } else if (role === "dermatologist") {

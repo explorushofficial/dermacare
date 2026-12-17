@@ -34,9 +34,29 @@ export function sessionUserToActor(user: AuthenticatedUser): SchedulingActor {
 }
 
 export async function getOptionalSchedulingActor(
-  _req?: NextRequest
+  req?: NextRequest
 ): Promise<SchedulingActor | null> {
-  void _req;
+  try {
+    const { getSessionActor } = await import("@/lib/firebase/auth");
+    const fbActor = await getSessionActor(req);
+    if (fbActor) {
+      return {
+        uid: fbActor.userId,
+        clinicId: fbActor.clinicId,
+        role: fbActor.role,
+        displayName: fbActor.displayName,
+        email: fbActor.email,
+        patientId: fbActor.patientId,
+        doctorId:
+          fbActor.doctorId ??
+          (fbActor.role === "dermatologist" ? CLINIC_DOCTOR.id : undefined),
+        branchIds: fbActor.branchIds,
+      };
+    }
+  } catch {
+    // Fallback to getServerSession below
+  }
+
   const session = await getServerSession();
   if (!session) return null;
   return sessionUserToActor(session);

@@ -174,9 +174,36 @@ export async function getSessionActor(
 
   if (!sessionCookie) return null;
   const verified = await verifySessionCookieValue(sessionCookie);
-  if (!verified) return null;
+  if (verified) {
+    return resolveActorForUser(verified.uid, clinicCookie);
+  }
 
-  return resolveActorForUser(verified.uid, clinicCookie);
+  // Fallback to signed HMAC session token (e.g. demo preview or newly booked /book patient)
+  try {
+    const { verifySessionToken } = await import("@/lib/clinic-auth");
+    const hmacUser = verifySessionToken(sessionCookie);
+    if (!hmacUser) return null;
+    const mappedRole =
+      hmacUser.role === "doctor"
+        ? "dermatologist"
+        : hmacUser.role === "clinicAdmin"
+        ? "clinic_admin"
+        : hmacUser.role === "receptionist"
+        ? "receptionist"
+        : "patient";
+    return {
+      userId: hmacUser.uid,
+      clinicId: hmacUser.clinicId,
+      role: mappedRole,
+      displayName: hmacUser.displayName,
+      email: hmacUser.email,
+      patientId: hmacUser.patientId,
+      branchIds: [],
+      membershipId: `hmac_${hmacUser.uid}`,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function requireSessionActor(
@@ -189,10 +216,13 @@ export async function requireSessionActor(
   return actor;
 }
 
-export function getSessionCookieOptions(maxAge = SESSION_MAX_AGE_SECONDS) {
+export function getSessionCookieOptions(
+  maxAge = SESSION_MAX_AGE_SECONDS,
+  isHttps = false
+) {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     sameSite: "lax" as const,
     path: "/",
     maxAge,

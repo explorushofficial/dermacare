@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { ClinicStateProvider } from "@/components/clinic/ClinicStateProvider";
+import { DashboardSkeleton } from "@/components/ui/DashboardSkeleton";
 import { getServerSession, isClinicStaffRole } from "@/lib/clinic-auth";
 
 async function AuthenticatedClinicGate({
@@ -26,13 +27,7 @@ export default function ProtectedClinicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center text-sm text-[#5E6661]">
-          Verifying clinic staff session...
-        </div>
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton />}>
       <AuthenticatedClinicGate>{children}</AuthenticatedClinicGate>
     </Suspense>
   );

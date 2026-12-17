@@ -10,6 +10,8 @@ import {
   ensureClinicSchedulingSeeded,
   getAppointmentDetailsForActor,
   getLiveQueueBoard,
+  listNotificationsForActor,
+  markNotificationReadForActor,
   rescheduleAppointment,
   transitionAppointmentStatus,
 } from "../src/lib/repositories/scheduling";
@@ -347,7 +349,28 @@ async function run() {
           s === "scheduled"
       )
     );
-    console.log("PASS 5/5: Consent-aware honest reminder jobs verified.");
+    console.log("PASS 5/6: Consent-aware honest reminder jobs verified.");
+
+    // 6. Verify real-time doctor & patient notifications synchronization
+    const docNotifs = await listNotificationsForActor(doctor);
+    assert.ok(
+      docNotifs.some((n) => n.eventType === "booked"),
+      "Doctor must receive booking notification"
+    );
+    await markNotificationReadForActor(doctor, docNotifs[0]?.id);
+    const afterDocRead = await listNotificationsForActor(doctor);
+    assert.equal(afterDocRead.find((n) => n.id === docNotifs[0]?.id)?.read, true);
+
+    const patNotifs = await listNotificationsForActor({
+      ...patientActorA,
+      patientId: onlineApt.patient.id,
+    });
+    assert.ok(
+      patNotifs.some((n) => n.eventType === "confirmed") &&
+        patNotifs.some((n) => n.eventType === "completed"),
+      "Patient must receive confirmation and completion notifications"
+    );
+    console.log("PASS 6/6: Doctor & Patient in-app notifications synchronized.");
     console.log("ALL LIVE FIRESTORE SCHEDULING E2E CHECKS PASSED.");
   } finally {
     await cleanupTestClinic(testClinicId);

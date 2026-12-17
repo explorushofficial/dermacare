@@ -87,15 +87,18 @@ export async function POST(req: NextRequest) {
         branchIds: m.branchIds,
       })),
     });
+    const isHttps =
+      req.nextUrl.protocol === "https:" ||
+      req.headers.get("x-forwarded-proto") === "https";
     res.cookies.set(
       SESSION_COOKIE_NAME,
       cookieValue,
-      getSessionCookieOptions(maxAge)
+      getSessionCookieOptions(maxAge, isHttps)
     );
     res.cookies.set(
       ACTIVE_CLINIC_COOKIE_NAME,
       actor.clinicId,
-      getSessionCookieOptions(maxAge)
+      getSessionCookieOptions(maxAge, isHttps)
     );
     return res;
   } catch (err) {
