@@ -6,7 +6,7 @@ export async function readApiJson<T>(res: Response): Promise<T> {
   const text = await res.text();
   if (!text.trim()) {
     throw new Error(
-      `Server returned an empty response (HTTP ${res.status}). Check that Firebase Admin and AUTH_SECRET environment variables are configured in your deployment.`
+      `Server returned an empty response (HTTP ${res.status}). Check your Vercel Runtime Logs for the function error (for example, Node.js runtime version or Firebase Admin initialization).`
     );
   }
 
