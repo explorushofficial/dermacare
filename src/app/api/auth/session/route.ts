@@ -9,6 +9,7 @@ import {
   createSessionCookieFromIdToken,
   getSessionActor,
   getSessionCookieOptions,
+  isRequestHttps,
   listUserMemberships,
   requireSessionActor,
   resolveActorForUser,
@@ -87,9 +88,7 @@ export async function POST(req: NextRequest) {
         branchIds: m.branchIds,
       })),
     });
-    const isHttps =
-      req.nextUrl.protocol === "https:" ||
-      req.headers.get("x-forwarded-proto") === "https";
+    const isHttps = isRequestHttps(req);
     res.cookies.set(
       SESSION_COOKIE_NAME,
       cookieValue,
@@ -129,7 +128,7 @@ export async function PATCH(req: NextRequest) {
     res.cookies.set(
       ACTIVE_CLINIC_COOKIE_NAME,
       clinicId,
-      getSessionCookieOptions()
+      getSessionCookieOptions(undefined, isRequestHttps(req))
     );
     return res;
   } catch (err) {

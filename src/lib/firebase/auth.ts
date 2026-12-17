@@ -216,6 +216,16 @@ export async function requireSessionActor(
   return actor;
 }
 
+export function isRequestHttps(req?: NextRequest): boolean {
+  if (!req) return false;
+  const forwardedProto = req.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  return req.nextUrl.protocol === "https:" || forwardedProto === "https";
+}
+
 export function getSessionCookieOptions(
   maxAge = SESSION_MAX_AGE_SECONDS,
   isHttps = false

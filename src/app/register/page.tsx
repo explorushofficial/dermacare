@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
+  signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  type UserCredential,
 } from "firebase/auth";
 import { AlertCircle, UserPlus } from "lucide-react";
 import { z } from "zod";
@@ -18,6 +20,7 @@ import {
   getMissingClientFirebaseVars,
   isClientFirebaseReady,
 } from "@/lib/firebase/client";
+import { readApiJson } from "@/lib/http";
 
 const RegisterSchema = z.object({
   fullName: z.string().min(2, "Enter your full name"),
@@ -83,15 +86,44 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       const auth = getClientAuth();
-      const cred = await createUserWithEmailAndPassword(
-        auth,
-        parsed.data.email.trim(),
-        parsed.data.password
-      );
-      await updateProfile(cred.user, {
-        displayName: parsed.data.fullName.trim(),
-      });
-      await sendEmailVerification(cred.user).catch(() => undefined);
+      let cred: UserCredential;
+      let createdFresh = false;
+      try {
+        cred = await createUserWithEmailAndPassword(
+          auth,
+          parsed.data.email.trim(),
+          parsed.data.password
+        );
+        createdFresh = true;
+      } catch (createErr) {
+        const errCode =
+          typeof createErr === "object" &&
+          createErr !== null &&
+          "code" in createErr
+            ? String((createErr as { code?: unknown }).code)
+            : "";
+        if (errCode !== "auth/email-already-in-use") {
+          throw createErr;
+        }
+        // Recover cleanly if a previous signup created the Firebase user before
+        // clinic profile registration completed.
+        try {
+          cred = await signInWithEmailAndPassword(
+            auth,
+            parsed.data.email.trim(),
+            parsed.data.password
+          );
+        } catch {
+          throw createErr;
+        }
+      }
+
+      if (createdFresh) {
+        await updateProfile(cred.user, {
+          displayName: parsed.data.fullName.trim(),
+        });
+        await sendEmailVerification(cred.user).catch(() => undefined);
+      }
 
       const idToken = await cred.user.getIdToken(true);
       const res = await fetch("/api/auth/register", {
@@ -105,12 +137,18 @@ export default function RegisterPage() {
           gender: parsed.data.gender,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         authenticated?: boolean;
         error?: { message?: string };
-      };
+      }>(res);
       if (!res.ok || !json.authenticated) {
-        await signOut(auth).catch(() => undefined);
+        if (createdFresh) {
+          await cred.user
+            .delete()
+            .catch(() => signOut(auth).catch(() => undefined));
+        } else {
+          await signOut(auth).catch(() => undefined);
+        }
         throw new Error(
           json.error?.message ?? "Failed to complete clinic patient registration."
         );

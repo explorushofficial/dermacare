@@ -3,6 +3,7 @@ import { z } from "zod";
 const EnvSchema = z.object({
   APP_BASE_URL: z.string().optional(),
   AUTH_SECRET: z.string().optional(),
+  CLINIC_STAFF_INVITE_CODE: z.string().optional(),
 
   // Firebase Client SDK
   NEXT_PUBLIC_FIREBASE_API_KEY: z.string().optional(),

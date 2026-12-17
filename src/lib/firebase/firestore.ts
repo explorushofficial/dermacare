@@ -13,6 +13,7 @@ export const COLLECTIONS = {
   branches: "branches",
   users: "users",
   clinicMemberships: "clinicMemberships",
+  staffInvites: "staffInvites",
   doctors: "doctors",
   patients: "patients",
   medicalHistories: "medicalHistories",

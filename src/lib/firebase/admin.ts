@@ -18,6 +18,40 @@ function resolveProjectId(): string | undefined {
   return env.FIREBASE_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 }
 
+function normalizePrivateKey(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  let value = raw.trim();
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1);
+  }
+  return value.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n");
+}
+
+function parseServiceAccountJson(rawInput: string): {
+  project_id?: string;
+  client_email?: string;
+  private_key?: string;
+} {
+  let trimmed = rawInput.trim();
+  if (
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('"') && trimmed.endsWith('"'))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+  const raw = trimmed.startsWith("{")
+    ? trimmed
+    : Buffer.from(trimmed, "base64").toString("utf8");
+  return JSON.parse(raw) as {
+    project_id?: string;
+    client_email?: string;
+    private_key?: string;
+  };
+}
+
 export function getAdminApp(): App {
   if (cachedApp) return cachedApp;
   const existing = getApps();
@@ -32,19 +66,12 @@ export function getAdminApp(): App {
     env.FIREBASE_STORAGE_BUCKET || env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 
   if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    const raw = env.FIREBASE_SERVICE_ACCOUNT_JSON.trim().startsWith("{")
-      ? env.FIREBASE_SERVICE_ACCOUNT_JSON
-      : Buffer.from(env.FIREBASE_SERVICE_ACCOUNT_JSON, "base64").toString("utf8");
-    const parsed = JSON.parse(raw) as {
-      project_id?: string;
-      client_email?: string;
-      private_key?: string;
-    };
+    const parsed = parseServiceAccountJson(env.FIREBASE_SERVICE_ACCOUNT_JSON);
     cachedApp = initializeApp({
       credential: cert({
         projectId: parsed.project_id ?? projectId,
         clientEmail: parsed.client_email,
-        privateKey: parsed.private_key?.replace(/\\n/g, "\n"),
+        privateKey: normalizePrivateKey(parsed.private_key),
       }),
       projectId: parsed.project_id ?? projectId,
       storageBucket,
@@ -56,8 +83,8 @@ export function getAdminApp(): App {
     cachedApp = initializeApp({
       credential: cert({
         projectId,
-        clientEmail: env.FIREBASE_CLIENT_EMAIL,
-        privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+        clientEmail: env.FIREBASE_CLIENT_EMAIL.trim(),
+        privateKey: normalizePrivateKey(env.FIREBASE_PRIVATE_KEY),
       }),
       projectId,
       storageBucket,

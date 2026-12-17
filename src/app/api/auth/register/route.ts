@@ -10,6 +10,7 @@ import {
   SESSION_COOKIE_NAME,
   createSessionCookieFromIdToken,
   getSessionCookieOptions,
+  isRequestHttps,
   resolveActorForUser,
 } from "@/lib/firebase/auth";
 import {
@@ -199,15 +200,16 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
+    const isHttps = isRequestHttps(req);
     res.cookies.set(
       SESSION_COOKIE_NAME,
       cookieValue,
-      getSessionCookieOptions(maxAge)
+      getSessionCookieOptions(maxAge, isHttps)
     );
     res.cookies.set(
       ACTIVE_CLINIC_COOKIE_NAME,
       clinicId,
-      getSessionCookieOptions(maxAge)
+      getSessionCookieOptions(maxAge, isHttps)
     );
     return res;
   } catch (err) {

@@ -17,6 +17,7 @@ import {
   getMissingClientFirebaseVars,
   isClientFirebaseReady,
 } from "@/lib/firebase/client";
+import { readApiJson } from "@/lib/http";
 
 const LoginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -95,11 +96,11 @@ function PatientLoginInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken }),
       });
-      const json = (await sessionRes.json()) as {
+      const json = await readApiJson<{
         authenticated?: boolean;
         actor?: { role?: string };
         error?: { message?: string };
-      };
+      }>(sessionRes);
       if (!sessionRes.ok || !json.authenticated) {
         await signOut(auth).catch(() => undefined);
         throw new Error(
