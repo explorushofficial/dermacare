@@ -26,7 +26,7 @@ export function FaqSection() {
             return (
               <div
                 key={item.q}
-                className="rounded-[14px] border border-[#E6E2D9] bg-white shadow-card"
+                className="rounded-[16px] border border-[#E6E2D9] bg-white shadow-card transition-colors duration-150 hover:border-[#A9C3B0]"
               >
                 <button
                   type="button"

@@ -7,6 +7,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "./globals.css";
+import { SmoothScroll } from "@/components/ui/smooth-scroll";
 
 export const metadata: Metadata = {
   title: "Dermacare — Dermatology Clinic EMR & Patient CRM",
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-full bg-[#FAF8F4] text-[#1F2421] flex flex-col"
         suppressHydrationWarning
       >
-        {children}
+        <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>
   );

@@ -9,6 +9,7 @@ import { PublicNavbar } from "@/components/public/PublicNavbar";
 import { SpecializationSection } from "@/components/public/SpecializationSection";
 import { TestimonialsSection } from "@/components/public/TestimonialsSection";
 import { WhyChooseSection } from "@/components/public/WhyChooseSection";
+import { ScrollReveal } from "@/components/ui/smooth-scroll";
 
 export default function HomePage() {
   return (
@@ -16,14 +17,30 @@ export default function HomePage() {
       <PublicNavbar />
       <main className="flex-1">
         <HeroSection />
-        <SpecializationSection />
-        <FeaturedDermatologistsSection />
-        <WhyChooseSection />
-        <HowItWorksSection />
-        <PopularServicesSection />
-        <TestimonialsSection />
-        <FaqSection />
-        <ContactSection />
+        <ScrollReveal>
+          <SpecializationSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <FeaturedDermatologistsSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <WhyChooseSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <HowItWorksSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <PopularServicesSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <TestimonialsSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <FaqSection />
+        </ScrollReveal>
+        <ScrollReveal>
+          <ContactSection />
+        </ScrollReveal>
       </main>
       <PublicFooter />
     </div>
