@@ -49,7 +49,10 @@ function PatientLoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next") || "";
-  const safeNextPath = nextParam.startsWith("/portal") ? nextParam : "/portal";
+  const safeNextPath =
+    nextParam.startsWith("/portal") || nextParam.startsWith("/book")
+      ? nextParam
+      : "/portal";
 
   const firebaseReady = isClientFirebaseReady();
   const missingVars = getMissingClientFirebaseVars();

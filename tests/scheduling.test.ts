@@ -6,7 +6,10 @@ import {
   computeSlotsForDate,
   detectScheduleConflicts,
 } from "../src/lib/scheduling/availability";
-import { assertCanAccessAppointment } from "../src/lib/scheduling/auth";
+import {
+  assertCanAccessAppointment,
+  requireSchedulingPermission,
+} from "../src/lib/scheduling/auth";
 import {
   assertValidAppointmentTransition,
   canCancelStatus,
@@ -299,4 +302,11 @@ test("RBAC & Security: isolates patients, receptionists, doctors, and cross-clin
     patientId: "patient_1",
   };
   assert.doesNotThrow(() => assertCanAccessAppointment(ownPatient, appt));
+  assert.doesNotThrow(() =>
+    requireSchedulingPermission(ownPatient, "appointment:book")
+  );
+  assert.throws(
+    () => requireSchedulingPermission(ownPatient, "appointment:create"),
+    RbacError
+  );
 });
