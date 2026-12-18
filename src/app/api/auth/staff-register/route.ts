@@ -136,6 +136,9 @@ export async function POST(req: NextRequest) {
     const doctorId =
       assignedRole === "dermatologist" ? CLINIC_DOCTOR.id : undefined;
 
+    const userRoleLabel =
+      assignedRole === "dermatologist" ? "doctor" : assignedRole;
+
     await db
       .collection(COLLECTIONS.users)
       .doc(uid)
@@ -143,6 +146,8 @@ export async function POST(req: NextRequest) {
         {
           email,
           displayName: body.displayName.trim(),
+          role: userRoleLabel,
+          staffRole: assignedRole,
           defaultClinicId: clinicId,
           status: "active",
           createdAt: now,

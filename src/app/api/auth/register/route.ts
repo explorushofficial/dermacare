@@ -94,6 +94,13 @@ export async function POST(req: NextRequest) {
         );
       }
       patientId = existing.patientId;
+      await db.collection(COLLECTIONS.users).doc(uid).set(
+        {
+          role: "patient",
+          updatedAt: now,
+        },
+        { merge: true }
+      );
     } else {
       // Link to existing clinic patient record by email if present, else create one
       const existingPatientSnap = await db
@@ -144,6 +151,7 @@ export async function POST(req: NextRequest) {
         {
           email,
           displayName: body.fullName.trim(),
+          role: "patient",
           defaultClinicId: clinicId,
           phone: body.mobile.trim(),
           status: "active",

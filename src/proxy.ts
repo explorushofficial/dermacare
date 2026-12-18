@@ -4,9 +4,11 @@ import { SESSION_COOKIE_NAME } from "@/lib/clinic-roles";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isDoctorProtected =
+    pathname.startsWith("/doctor") && pathname !== "/doctor/login";
   const requiresStaffCookie =
     (pathname.startsWith("/clinic") && pathname !== "/clinic/login") ||
-    pathname.startsWith("/doctor") ||
+    isDoctorProtected ||
     pathname.startsWith("/appointments") ||
     pathname.startsWith("/consultations") ||
     pathname.startsWith("/patients") ||
@@ -15,7 +17,10 @@ export function proxy(request: NextRequest) {
   if (requiresStaffCookie) {
     const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {
-      const loginUrl = new URL("/clinic/login", request.url);
+      const loginUrl = new URL(
+        isDoctorProtected ? "/doctor/login" : "/clinic/login",
+        request.url
+      );
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }

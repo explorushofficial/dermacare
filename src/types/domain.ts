@@ -51,6 +51,8 @@ export interface UserProfile {
   id: string; // Firebase Auth UID
   email: string;
   displayName: string;
+  role?: "patient" | "doctor" | UserRole;
+  staffRole?: UserRole;
   defaultClinicId: string;
   phone?: string;
   status: "active" | "disabled";

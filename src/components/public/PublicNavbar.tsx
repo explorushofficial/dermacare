@@ -98,7 +98,8 @@ export function PublicNavbar() {
   const isAuthRoute =
     pathname === "/login" ||
     pathname === "/register" ||
-    pathname === "/clinic/login";
+    pathname === "/clinic/login" ||
+    pathname === "/doctor/login";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E2D9] bg-[#FAF8F4]/95 backdrop-blur-md">
@@ -192,7 +193,7 @@ export function PublicNavbar() {
                 </Link>
 
                 <Link
-                  href="/clinic/login"
+                  href="/doctor/login"
                   role="menuitem"
                   onClick={() => setSignInOpen(false)}
                   className="mt-0.5 flex items-start gap-2.5 rounded-[9px] px-3 py-2.5 transition-colors hover:bg-[#FAF8F4]"
@@ -303,7 +304,7 @@ export function PublicNavbar() {
                   Patient Login
                 </Link>
                 <Link
-                  href="/clinic/login"
+                  href="/doctor/login"
                   onClick={() => {
                     setMobileSignInOpen(false);
                     setMobileOpen(false);

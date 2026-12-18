@@ -126,22 +126,28 @@ export default function RegisterPage() {
       }
 
       const idToken = await cred.user.getIdToken(true);
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idToken,
-          fullName: parsed.data.fullName,
-          mobile: parsed.data.mobile,
-          dob: parsed.data.dob || undefined,
-          gender: parsed.data.gender,
-        }),
-      });
-      const json = await readApiJson<{
-        authenticated?: boolean;
-        error?: { message?: string };
-      }>(res);
-      if (!res.ok || !json.authenticated) {
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            idToken,
+            fullName: parsed.data.fullName,
+            mobile: parsed.data.mobile,
+            dob: parsed.data.dob || undefined,
+            gender: parsed.data.gender,
+          }),
+        });
+        const json = await readApiJson<{
+          authenticated?: boolean;
+          error?: { message?: string };
+        }>(res);
+        if (!res.ok || !json.authenticated) {
+          throw new Error(
+            json.error?.message ?? "Failed to complete clinic patient registration."
+          );
+        }
+      } catch (serverErr) {
         if (createdFresh) {
           await cred.user
             .delete()
@@ -149,9 +155,7 @@ export default function RegisterPage() {
         } else {
           await signOut(auth).catch(() => undefined);
         }
-        throw new Error(
-          json.error?.message ?? "Failed to complete clinic patient registration."
-        );
+        throw serverErr;
       }
 
       router.push("/portal");

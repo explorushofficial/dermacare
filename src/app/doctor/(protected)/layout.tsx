@@ -8,7 +8,7 @@ async function DoctorAuthGate({ children }: { children: React.ReactNode }) {
   await io();
   const session = await getServerSession();
   if (!session || !isClinicStaffRole(session.role)) {
-    redirect("/clinic/login?next=/doctor/appointments");
+    redirect("/doctor/login?next=/doctor/appointments");
   }
   return <>{children}</>;
 }

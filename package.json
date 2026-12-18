@@ -43,6 +43,7 @@
     "typescript": "^5"
   },
   "overrides": {
-    "anynum": "1.0.0"
+    "anynum": "1.0.0",
+    "jwks-rsa": "^3.2.2"
   }
 }

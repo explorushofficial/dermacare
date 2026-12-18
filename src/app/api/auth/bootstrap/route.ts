@@ -158,6 +158,8 @@ export async function POST(req: NextRequest) {
         {
           email,
           displayName: body.displayName.trim(),
+          role: "doctor",
+          staffRole: "dermatologist",
           defaultClinicId: clinicId,
           status: "active",
           createdAt: now,
