@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2, Lock, Sparkles } from "lucide-react";
 import {
   CoachSchedulingCard,
   type SchedulingDaySchedule,
@@ -129,7 +129,8 @@ export function BookingWizardPreview() {
         ([catRes, sessRes]: [
           { data?: CatalogData; error?: { message?: string } },
           {
-            data?: {
+            authenticated?: boolean;
+            actor?: {
               role?: string;
               displayName?: string;
               email?: string;
@@ -163,10 +164,10 @@ export function BookingWizardPreview() {
             setDoctorId(catRes.data.doctors[0].id);
           }
 
-          if (sessRes?.data && sessRes.data.role === "patient") {
+          if (sessRes?.authenticated && sessRes.actor) {
             setLoggedInPatient(true);
-            setFullName(sessRes.data.displayName || "");
-            setEmail(sessRes.data.email || "");
+            setFullName(sessRes.actor.displayName || "");
+            setEmail(sessRes.actor.email || "");
           }
           setCatalogError(null);
         }
@@ -451,6 +452,36 @@ export function BookingWizardPreview() {
 
   return (
     <div className="space-y-6">
+      {!loggedInPatient && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 text-xs text-amber-950">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+            <div>
+              <p className="font-semibold text-sm">
+                Patient Sign-In Required to Book
+              </p>
+              <p className="mt-0.5 text-amber-900">
+                You can browse doctors and live time slots below, then sign in with your Patient account to confirm your appointment.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link
+              href="/login?next=/book"
+              className="rounded-xl bg-[#1F4D3A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#183D2E]"
+            >
+              Patient Login
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-xl border border-[#E6E2D9] bg-white px-3.5 py-2 text-xs font-semibold text-[#1F2421] hover:bg-[#FAF8F4]"
+            >
+              Create Account
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Consultation Type, Mode & Doctor Switcher */}
       <div className="rounded-2xl border border-[#E6E2D9] bg-white p-4 sm:p-5 shadow-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -570,10 +601,23 @@ export function BookingWizardPreview() {
           onWeekChange={handleWeekChange}
           onConfirmBooking={handleConfirmBooking}
           isSubmitting={submitting}
-          confirmDisabled={!policyAccepted}
+          confirmDisabled={!loggedInPatient || !policyAccepted}
           confirmError={confirmError}
           confirmationExtraContent={
             <div className="space-y-3 text-xs border-t border-[#E6E2D9] pt-4">
+              {!loggedInPatient && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
+                  <span className="font-semibold">
+                    Please sign in as a patient before confirming this booking.
+                  </span>
+                  <Link
+                    href="/login?next=/book"
+                    className="rounded-lg bg-[#1F4D3A] px-3 py-1.5 font-semibold text-white hover:bg-[#183D2E]"
+                  >
+                    Patient Login →
+                  </Link>
+                </div>
+              )}
               <p className="font-semibold text-[#1F2421]">
                 Patient Details &amp; Booking Policy
               </p>
