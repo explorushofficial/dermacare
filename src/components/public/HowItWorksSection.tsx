@@ -12,16 +12,16 @@ export function HowItWorksSection() {
             How Dermacare works
           </h2>
           <p className="mt-2 text-[15px] text-[#E3EEE8]">
-            A clear, five-step path from finding the right dermatologist to
-            continuing your treatment plan.
+            Four clear steps from choosing your visit to following your
+            dermatologist-guided care plan.
           </p>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {HOW_IT_WORKS_STEPS.map((item) => (
             <div
               key={item.step}
-              className="flex flex-col justify-between rounded-[14px] border border-white/15 bg-white/8 p-5"
+              className="flex flex-col justify-between rounded-[16px] border border-white/15 bg-white/8 p-6 transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/12"
             >
               <div>
                 <span className="font-mono text-xs font-semibold text-[#A9C3B0]">

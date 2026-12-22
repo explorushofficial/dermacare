@@ -41,7 +41,7 @@ export function PopularServicesSection() {
             <Link
               key={service.slug}
               href={`/services/${service.slug}`}
-              className="group flex items-start justify-between gap-4 rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card transition-all hover:border-[#A9C3B0] hover:shadow-elevated"
+              className="group flex items-start justify-between gap-4 rounded-[16px] border border-[#E6E2D9] bg-white p-5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-[#A9C3B0] hover:shadow-elevated"
             >
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#3E8E8A]">

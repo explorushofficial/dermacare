@@ -24,13 +24,8 @@ export function FeaturedDermatologistsSection() {
               Meet Your Dermatologist
             </p>
             <h2 className="mt-2 text-[28px] font-semibold tracking-tight text-[#1F2421] sm:text-[32px]">
-              Care led personally by Dr. Meera Patil
+              Care led personally by {doctor.displayName}
             </h2>
-            <p className="mt-2 text-[15px] text-[#5E6661]">
-              Every skin and hair consultation at Dermacare is evaluated under
-              one roof by Dr. Meera Patil with transparent credentials and
-              longitudinal follow-up.
-            </p>
           </div>
           <Link
             href="/about"

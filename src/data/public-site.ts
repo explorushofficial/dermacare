@@ -551,67 +551,51 @@ export const DERMATOLOGY_SERVICES: DermatologyService[] = [
 
 export const WHY_CHOOSE_ITEMS = [
   {
-    title: "Single-Clinic Continuity",
+    title: "Direct MD Dermatology Care",
     description:
-      "Every consultation, skin photograph, routine, and follow-up stays with Dr. Meera Patil's dedicated dermatology clinic.",
+      "Every skin, hair, and scalp concern is evaluated personally by a verified dermatologist for Indian skin phototypes.",
   },
   {
-    title: "MD Dermatology Expertise",
+    title: "Guided In-Clinic & Video Visits",
     description:
-      "Evidence-based skin, hair, and scalp diagnosis tailored for Indian skin phototypes with verified medical registration.",
+      "Book Indiranagar clinic visits or online follow-ups in a transparent, slot-verified booking flow.",
   },
   {
-    title: "Easy Consultation Booking",
+    title: "Doctor-Approved Skin Journey",
     description:
-      "Choose an in-clinic visit in Indiranagar or an online video review in a clean, guided booking flow.",
+      "Access progress photos, AM/PM skincare routines, and refill reminders only when published by your doctor.",
   },
   {
-    title: "Doctor-Approved Progress",
+    title: "Consent-First Digital Privacy",
     description:
-      "Access only the progress photographs, observations, and AM/PM skincare routines Dr. Meera Patil publishes for you.",
-  },
-  {
-    title: "Structured Follow-up Support",
-    description:
-      "Stay consistent between visits with clear routine checklists, refill tracking, and timely clinic follow-ups.",
-  },
-  {
-    title: "Consent-First Digital Records",
-    description:
-      "Clinical photography, portal sharing, and communication preferences are governed by explicit patient consent.",
+      "Clinical photography, portal sharing, and reminders are governed by explicit, revocable patient consent.",
   },
 ];
 
 export const HOW_IT_WORKS_STEPS = [
   {
     step: "01",
-    title: "Explore treatments",
+    title: "Choose your consultation",
     description:
-      "Review skin, hair, and scalp conditions treated at Dermacare Skin & Hair Clinic.",
+      "Select an in-clinic visit in Indiranagar or an online video consultation.",
   },
   {
     step: "02",
-    title: "Choose your visit type",
+    title: "Book a time slot",
     description:
-      "Select an in-clinic consultation in Indiranagar or an online follow-up with Dr. Meera Patil.",
+      "Pick a convenient date and time with instant appointment confirmation.",
   },
   {
     step: "03",
-    title: "Book your consultation",
+    title: "Meet Dr. Meera Patil",
     description:
-      "Confirm your preferred date and slot to receive an appointment confirmation.",
+      "Receive a comprehensive dermatology exam, face/body mapping, and care plan.",
   },
   {
     step: "04",
-    title: "Meet Dr. Meera Patil",
-    description:
-      "Receive a comprehensive dermatology exam, face/body mapping, and allergy-checked care plan.",
-  },
-  {
-    step: "05",
     title: "Follow your AM/PM routine",
     description:
-      "Track daily skincare steps, view doctor-approved progress, and stay on schedule for follow-ups.",
+      "Track daily skincare steps, doctor-approved progress, and scheduled follow-ups.",
   },
 ];
 

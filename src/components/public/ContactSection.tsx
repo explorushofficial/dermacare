@@ -60,7 +60,7 @@ export function ContactSection() {
             </div>
             <div className="flex items-center gap-3">
               <MapPin className="h-4 w-4 text-[#1F4D3A]" />
-              <span>Indiranagar, Bengaluru · Kothrud, Pune</span>
+              <span>Indiranagar, Bengaluru</span>
             </div>
           </div>
         </div>
@@ -142,7 +142,7 @@ export function ContactSection() {
 
           <button
             type="submit"
-            className="rounded-[10px] bg-[#1F4D3A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#183D2E]"
+            className="rounded-[10px] bg-[#1F4D3A] px-5 py-2.5 text-sm font-semibold text-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#183D2E] hover:shadow-elevated"
           >
             Send Enquiry
           </button>

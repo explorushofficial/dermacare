@@ -5,7 +5,7 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-[#E6E2D9] bg-[#1F2421] text-[#FAF8F4]">
       <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
           {/* Brand */}
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
@@ -21,9 +21,9 @@ export function PublicFooter() {
                 </span>
               </div>
             </Link>
-            <p className="text-[13px] leading-relaxed text-[#A9C3B0]">
-              Dedicated single-clinic dermatology practice in Indiranagar,
-              Bengaluru offering evidence-based skin, hair, and scalp care.
+            <p className="max-w-sm text-[13px] leading-relaxed text-[#A9C3B0]">
+              Dedicated dermatology practice in Indiranagar, Bengaluru offering
+              evidence-based skin, hair, and scalp care.
             </p>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-[#E3EEE8]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#A9C3B0]" />
@@ -31,106 +31,67 @@ export function PublicFooter() {
             </div>
           </div>
 
-          {/* Skin Treatments */}
+          {/* Treatments */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A9C3B0]">
-              Skin Treatments
+              Treatments
             </h3>
             <ul className="mt-4 space-y-2.5 text-[13px] text-[#E6E2D9]">
               <li>
-                <Link href="/services/acne" className="hover:text-white">
+                <Link href="/services" className="transition-colors hover:text-white">
+                  All Skin &amp; Hair Services
+                </Link>
+              </li>
+              <li>
+                <Link href="/services/acne" className="transition-colors hover:text-white">
                   Acne &amp; Acne Scars
                 </Link>
               </li>
               <li>
-                <Link href="/services/pigmentation" className="hover:text-white">
+                <Link href="/services/pigmentation" className="transition-colors hover:text-white">
                   Pigmentation &amp; Melasma
                 </Link>
               </li>
               <li>
-                <Link href="/services/eczema" className="hover:text-white">
-                  Eczema &amp; Psoriasis
+                <Link href="/services/hair-loss" className="transition-colors hover:text-white">
+                  Hair Loss &amp; Scalp Care
                 </Link>
               </li>
               <li>
-                <Link href="/services/skin-allergies" className="hover:text-white">
-                  Skin Allergies
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/laser-procedures" className="hover:text-white">
+                <Link href="/services/laser-procedures" className="transition-colors hover:text-white">
                   Laser Procedures &amp; Peels
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Hair Treatments */}
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A9C3B0]">
-              Hair &amp; Scalp
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-[13px] text-[#E6E2D9]">
-              <li>
-                <Link href="/services/hair-loss" className="hover:text-white">
-                  Hair Loss Evaluation
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/alopecia" className="hover:text-white">
-                  Alopecia Care
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/dandruff" className="hover:text-white">
-                  Dandruff &amp; Seborrheic Care
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/scalp-conditions" className="hover:text-white">
-                  Scalp Conditions
-                </Link>
-              </li>
-              <li>
-                <Link href="/services/hair-restoration" className="hover:text-white">
-                  Hair Restoration Consultations
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Patients & Clinic Staff */}
+          {/* Clinic & Access */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A9C3B0]">
               Clinic &amp; Access
             </h3>
             <ul className="mt-4 space-y-2.5 text-[13px] text-[#E6E2D9]">
               <li>
-                <Link href="/about" className="hover:text-white">
-                  About Dr. Meera Patil
-                </Link>
-              </li>
-              <li>
-                <Link href="/clinic-info" className="hover:text-white">
-                  Our Clinic (Indiranagar)
-                </Link>
-              </li>
-              <li>
-                <Link href="/book" className="hover:text-white">
+                <Link href="/book" className="transition-colors hover:text-white">
                   Book Consultation
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-white">
-                  Patient Login
+                <Link href="/about" className="transition-colors hover:text-white">
+                  About Dr. Meera Patil
+                </Link>
+              </li>
+              <li>
+                <Link href="/clinic-info" className="transition-colors hover:text-white">
+                  Our Clinic (Indiranagar)
                 </Link>
               </li>
               <li className="pt-1">
                 <Link
-                  href="/clinic/login"
+                  href="/login"
                   className="inline-flex items-center rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1F4D3A]"
                 >
-                  Clinic Staff Login →
+                  Sign In (Patient &amp; Doctor) →
                 </Link>
               </li>
             </ul>
