@@ -185,8 +185,20 @@ export function verifyLocalAccessToken(
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function isBucketNotFoundError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: number | string; message?: string };
+  if (e.code === 404 || e.code === "404") return true;
+  const msg = (e.message ?? "").toLowerCase();
+  return (
+    msg.includes("bucket does not exist") ||
+    msg.includes("specified bucket does not exist")
+  );
+}
+
 class FirebasePrivateStorageAdapter implements StorageProvider {
   readonly mode = "firebase_storage" as const;
+  private readonly localFallback = new LocalPrivateStorageAdapter();
 
   private getBucketName(): string {
     const env = getEnv();
@@ -205,40 +217,53 @@ class FirebasePrivateStorageAdapter implements StorageProvider {
     metadata?: Record<string, string>;
   }): Promise<StoredObjectMeta> {
     const key = sanitizeStorageKey(params.storageKey);
-    const bucket = getAdminStorage().bucket(this.getBucketName());
-    const file = bucket.file(key);
-    await file.save(params.bytes, {
-      resumable: false,
-      contentType: params.mimeType,
-      metadata: {
-        cacheControl: "private, no-store, max-age=0",
-        metadata: params.metadata ?? {},
-      },
-    });
-    return {
-      storageKey: key,
-      mimeType: params.mimeType,
-      sizeBytes: params.bytes.length,
-      provider: this.mode,
-    };
+    try {
+      const bucket = getAdminStorage().bucket(this.getBucketName());
+      const file = bucket.file(key);
+      await file.save(params.bytes, {
+        resumable: false,
+        contentType: params.mimeType,
+        metadata: {
+          cacheControl: "private, no-store, max-age=0",
+          metadata: params.metadata ?? {},
+        },
+      });
+      return {
+        storageKey: key,
+        mimeType: params.mimeType,
+        sizeBytes: params.bytes.length,
+        provider: this.mode,
+      };
+    } catch (err) {
+      if (isBucketNotFoundError(err)) {
+        return this.localFallback.putPrivateObject(params);
+      }
+      throw err;
+    }
   }
 
   async getPrivateObject(
     storageKey: string
   ): Promise<{ bytes: Buffer; mimeType: string }> {
     const key = sanitizeStorageKey(storageKey);
-    const bucket = getAdminStorage().bucket(this.getBucketName());
-    const file = bucket.file(key);
-    const [exists] = await file.exists();
-    if (!exists) {
-      throw new Error("Clinical photo object not found");
+    try {
+      const bucket = getAdminStorage().bucket(this.getBucketName());
+      const file = bucket.file(key);
+      const [exists] = await file.exists();
+      if (exists) {
+        const [bytes] = await file.download();
+        const [meta] = await file.getMetadata();
+        return {
+          bytes,
+          mimeType: meta.contentType || "application/octet-stream",
+        };
+      }
+    } catch (err) {
+      if (!isBucketNotFoundError(err)) {
+        throw err;
+      }
     }
-    const [bytes] = await file.download();
-    const [meta] = await file.getMetadata();
-    return {
-      bytes,
-      mimeType: meta.contentType || "application/octet-stream",
-    };
+    return this.localFallback.getPrivateObject(key);
   }
 
   async createSignedReadUrl(
@@ -246,6 +271,10 @@ class FirebasePrivateStorageAdapter implements StorageProvider {
     expiresInSeconds = 300
   ): Promise<{ url: string; expiresAt: string }> {
     const key = sanitizeStorageKey(storageKey);
+    if (await this.localFallback.hasPrivateObject(key)) {
+      return this.localFallback.createSignedReadUrl(key, expiresInSeconds);
+    }
+
     const expiresAtMs = Date.now() + expiresInSeconds * 1000;
     const env = getEnv();
     if (env.FIREBASE_STORAGE_EMULATOR_HOST) {
@@ -275,8 +304,15 @@ class FirebasePrivateStorageAdapter implements StorageProvider {
 
   async deletePrivateObject(storageKey: string): Promise<void> {
     const key = sanitizeStorageKey(storageKey);
-    const bucket = getAdminStorage().bucket(this.getBucketName());
-    await bucket.file(key).delete({ ignoreNotFound: true });
+    try {
+      const bucket = getAdminStorage().bucket(this.getBucketName());
+      await bucket.file(key).delete({ ignoreNotFound: true });
+    } catch (err) {
+      if (!isBucketNotFoundError(err)) {
+        throw err;
+      }
+    }
+    await this.localFallback.deletePrivateObject(key);
   }
 }
 
@@ -295,6 +331,15 @@ class LocalPrivateStorageAdapter implements StorageProvider {
       throw new Error("Path traversal blocked");
     }
     return full;
+  }
+
+  async hasPrivateObject(storageKey: string): Promise<boolean> {
+    try {
+      await fs.access(this.resolveSafePath(storageKey));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async putPrivateObject(params: {
