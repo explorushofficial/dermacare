@@ -715,14 +715,20 @@ async function findOrPreparePatient(
     }
   }
 
-  // Deduplicate by normalizedMobile inside clinic
+  // Deduplicate by normalizedMobile + matching fullName inside clinic
+  // so family members sharing a phone number (e.g. Yash vs Bhargav) are not overwritten.
   const dupSnap = await tx.get(
-    patientsCol.where("normalizedMobile", "==", normalizedMobile).limit(1)
+    patientsCol.where("normalizedMobile", "==", normalizedMobile).limit(10)
   );
-  if (!dupSnap.empty) {
+  const targetNameLower = input.fullName.trim().toLowerCase();
+  const matchingDoc = dupSnap.docs.find((d) => {
+    const data = d.data() as { fullName?: string };
+    return (data.fullName ?? "").trim().toLowerCase() === targetNameLower;
+  });
+  if (matchingDoc) {
     const existing = serializeDoc<PatientRecord>(
-      dupSnap.docs[0]!.id,
-      dupSnap.docs[0]!.data()
+      matchingDoc.id,
+      matchingDoc.data()
     );
     const patch: Partial<PatientRecord> = { updatedAt: now };
     if (input.email && !existing.email) patch.email = input.email;
@@ -735,7 +741,7 @@ async function findOrPreparePatient(
       patient: { ...existing, ...patch },
       isNewPatient: false,
       commitWrite: () => {
-        tx.update(dupSnap.docs[0]!.ref, patch);
+        tx.update(matchingDoc.ref, patch);
       },
     };
   }
@@ -1184,7 +1190,7 @@ export async function createAtomicBooking(
       bookingReference,
       patientId: patient.id,
       patientCode: patient.patientCode,
-      patientName: patient.fullName,
+      patientName: input.fullName.trim() || patient.fullName,
       patientMobile: patient.mobile,
       doctorId: doctor.id,
       doctorName: doctor.displayName,
