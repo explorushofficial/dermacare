@@ -8,15 +8,15 @@ import {
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
-import HeroSectionNine from "@/components/ui/hero-section-9";
+import HeroSectionwithCards from "@/components/ui/hero-with-cards";
 
 export function HeroSection() {
   const router = useRouter();
 
   return (
-    <HeroSectionNine
+    <HeroSectionwithCards
       badge={
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#A9C3B0] bg-[#E3EEE8] px-4 py-1.5 text-sm font-semibold text-[#1F4D3A]">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#A9C3B0] bg-[#DCEAE2] px-4 py-1.5 text-[13.5px] font-medium text-[#194E3D]">
           <Stethoscope className="h-4 w-4" aria-hidden="true" />
           Dr. Meera Patil&apos;s Dermatology &amp; Hair Clinic
         </div>
@@ -24,27 +24,34 @@ export function HeroSection() {
       title={
         <>
           Healthy Skin Begins <br />
-          With Expert Care.
+          With{" "}
+          <span className="text-[#194E3D]">
+            Expert Care.
+          </span>
         </>
       }
       subtitle="Consult directly with Dr. Meera Patil (MD Dermatology), explore personalized skin and hair treatments, and manage your appointments online."
-      actions={[
-        {
-          text: "Book Consultation",
-          icon: <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />,
-          onClick: () => router.push("/book"),
-          variant: "default",
-        },
-        {
-          text: "About Dr. Meera Patil",
-          icon: <ArrowRight className="h-4 w-4 text-[#1F4D3A]" aria-hidden="true" />,
-          onClick: () => router.push("/about"),
-          variant: "outline",
-        },
-      ]}
-      ctaNotice={
-        <p className="inline-flex items-center gap-2 text-xs font-medium text-[#5E6661]">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1F4D3A]" aria-hidden="true" />
+      primaryAction={{
+        text: "Book Consultation",
+        icon: <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />,
+        onClick: () => router.push("/book"),
+      }}
+      secondaryAction={{
+        text: "About Dr. Meera Patil",
+        icon: (
+          <ArrowRight
+            className="h-4 w-4 text-[#1F4D3A]"
+            aria-hidden="true"
+          />
+        ),
+        onClick: () => router.push("/about"),
+      }}
+      notice={
+        <p className="inline-flex items-center gap-2 text-[13.5px] font-medium text-[#727A73]">
+          <ShieldCheck
+            className="h-4 w-4 shrink-0 text-[#194E3D]"
+            aria-hidden="true"
+          />
           Consultations only — every diagnosis and treatment plan is personally evaluated by Dr. Meera Patil.
         </p>
       }
@@ -52,28 +59,33 @@ export function HeroSection() {
         {
           value: "KMC-89412",
           label: "MD Dermatology Verified",
-          icon: <BadgeCheck className="h-5 w-5" aria-hidden="true" />,
+          icon: (
+            <BadgeCheck
+              className="h-3.5 w-3.5 text-[#1F4D3A]"
+              aria-hidden="true"
+            />
+          ),
         },
         {
           value: "11+ Years",
           label: "Clinical Experience",
-          icon: <Stethoscope className="h-5 w-5" aria-hidden="true" />,
+          icon: (
+            <Stethoscope
+              className="h-3.5 w-3.5 text-[#1F4D3A]"
+              aria-hidden="true"
+            />
+          ),
         },
         {
           value: "In-Clinic & Online",
           label: "Bengaluru & Video Care",
-          icon: <CalendarCheck2 className="h-5 w-5" aria-hidden="true" />,
+          icon: (
+            <CalendarCheck2
+              className="h-3.5 w-3.5 text-[#1F4D3A]"
+              aria-hidden="true"
+            />
+          ),
         },
-      ]}
-      images={[
-        "/images/hero-dermatology.jpg",
-        "/images/skincare-care.jpg",
-        "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?auto=format&fit=crop&w=800&q=80",
-      ]}
-      imageAlts={[
-        "Sunlit dermatology consultation room at Dermacare Clinic",
-        "Personalized clinical skincare formulation and treatment",
-        "Dermatology patient care and skin assessment",
       ]}
     />
   );

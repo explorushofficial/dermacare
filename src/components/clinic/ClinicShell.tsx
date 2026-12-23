@@ -27,6 +27,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
   canAccessClinicFeature,
   type ClinicFeatureKey,
@@ -406,6 +407,7 @@ export function ClinicShell({
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2.5">
+                <ThemeToggle variant="pill" />
                 <span className="hidden md:inline-flex items-center rounded-full bg-[#E3EEE8] px-3 py-1 text-xs font-semibold text-[#1F4D3A]">
                   {ROLE_DISPLAY[session.role] ?? session.role}
                 </span>

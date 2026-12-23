@@ -38,18 +38,18 @@ export function ContactSection() {
     <section className="bg-white py-16 sm:py-20">
       <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+          <p className="text-[13px] font-medium text-[#194E3D]">
             Get in Touch
           </p>
-          <h2 className="text-[28px] font-semibold tracking-tight text-[#1F2421] sm:text-[32px]">
+          <h2 className="mt-1 font-heading text-[clamp(30px,3.4vw,48px)] font-semibold leading-[1.15] tracking-[-0.03em] text-[#202520]">
             Questions before booking?
           </h2>
-          <p className="text-[14.5px] leading-relaxed text-[#5E6661]">
+          <p className="text-[16px] font-normal leading-[1.6] text-[#727A73]">
             Reach our patient care desk for appointment help, clinic branch
             directions, or clinic onboarding enquiries.
           </p>
 
-          <div className="space-y-3 pt-2 text-[13.5px] text-[#1F2421]">
+          <div className="space-y-3 pt-2 text-[14px] font-medium text-[#202520]">
             <div className="flex items-center gap-3">
               <Phone className="h-4 w-4 text-[#1F4D3A]" />
               <span>+91 80 4123 8890 (Demo Clinic Desk)</span>
@@ -88,7 +88,7 @@ export function ContactSection() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-[#1F2421]">
+              <label className="block text-[13.5px] font-medium text-[#202520]">
                 Full Name
               </label>
               <input
@@ -96,12 +96,12 @@ export function ContactSection() {
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                 placeholder="Your name"
-                className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-white px-3 text-sm focus:border-[#1F4D3A] focus:outline-none"
+                className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-white px-3 text-[15px] focus:border-[#194E3D] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#1F2421]">
+              <label className="block text-[13.5px] font-medium text-[#202520]">
                 Mobile Number
               </label>
               <input
@@ -109,13 +109,13 @@ export function ContactSection() {
                 value={form.mobile}
                 onChange={(e) => setForm({ ...form, mobile: e.target.value })}
                 placeholder="+91 98765 43210"
-                className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-white px-3 text-sm focus:border-[#1F4D3A] focus:outline-none"
+                className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-white px-3 text-[15px] focus:border-[#194E3D] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#1F2421]">
+            <label className="block text-[13.5px] font-medium text-[#202520]">
               Email Address
             </label>
             <input
@@ -123,12 +123,12 @@ export function ContactSection() {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="you@example.in"
-              className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-white px-3 text-sm focus:border-[#1F4D3A] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-[10px] border border-[#E6E2D9] bg-white px-3 text-[15px] focus:border-[#194E3D] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#1F2421]">
+            <label className="block text-[13.5px] font-medium text-[#202520]">
               How can we help?
             </label>
             <textarea
@@ -136,13 +136,13 @@ export function ContactSection() {
               value={form.concern}
               onChange={(e) => setForm({ ...form, concern: e.target.value })}
               placeholder="Skin or hair consultation question, clinic enquiry..."
-              className="mt-1 w-full rounded-[10px] border border-[#E6E2D9] bg-white p-3 text-sm focus:border-[#1F4D3A] focus:outline-none"
+              className="mt-1 w-full rounded-[10px] border border-[#E6E2D9] bg-white p-3 text-[15px] focus:border-[#194E3D] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
-            className="rounded-[10px] bg-[#1F4D3A] px-5 py-2.5 text-sm font-semibold text-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#183D2E] hover:shadow-elevated"
+            className="rounded-[10px] bg-[#194E3D] px-6 py-2.5 text-[15px] font-semibold text-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#143F31] hover:shadow-elevated"
           >
             Send Enquiry
           </button>

@@ -10,13 +10,13 @@ export default function BookAppointmentPage() {
       <main className="flex-1 py-12 sm:py-16">
         <div className="mx-auto max-w-[960px] px-4 sm:px-6 space-y-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+            <p className="text-[13px] font-medium text-[#194E3D]">
               Online Booking
             </p>
-            <h1 className="mt-2 text-[32px] font-semibold tracking-tight sm:text-[38px]">
+            <h1 className="mt-1.5 font-heading text-[clamp(32px,3.6vw,52px)] font-bold leading-[1.12] tracking-[-0.03em] text-[#202520]">
               Book a Dermatology Consultation
             </h1>
-            <p className="mt-2 text-[15px] text-[#5E6661]">
+            <p className="mt-2.5 text-[16px] font-normal leading-[1.6] text-[#727A73] sm:text-[18px]">
               Choose your dermatologist, clinic branch, visit type, and preferred
               time slot.
             </p>

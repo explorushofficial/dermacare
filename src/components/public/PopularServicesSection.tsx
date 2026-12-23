@@ -21,16 +21,16 @@ export function PopularServicesSection() {
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+            <p className="text-[13px] font-medium text-[#194E3D]">
               Popular Dermatology Services
             </p>
-            <h2 className="mt-2 text-[28px] font-semibold tracking-tight text-[#1F2421] sm:text-[32px]">
+            <h2 className="mt-1.5 font-heading text-[clamp(30px,3.4vw,48px)] font-semibold leading-[1.15] tracking-[-0.03em] text-[#202520]">
               Evidence-guided skin &amp; hair procedures
             </h2>
           </div>
           <Link
             href="/services"
-            className="text-sm font-semibold text-[#1F4D3A] hover:underline"
+            className="text-[14.5px] font-semibold text-[#194E3D] hover:underline"
           >
             All 16 services →
           </Link>
@@ -44,17 +44,17 @@ export function PopularServicesSection() {
               className="group flex items-start justify-between gap-4 rounded-[16px] border border-[#E6E2D9] bg-white p-5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-[#A9C3B0] hover:shadow-elevated"
             >
               <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#3E8E8A]">
-                  {service.category === "skin" ? "Skin" : "Hair"}
+                <span className="text-[12.5px] font-medium text-[#3E8E8A]">
+                  {service.category === "skin" ? "Skin Care" : "Hair & Scalp"}
                 </span>
-                <h3 className="mt-1 text-[15.5px] font-semibold text-[#1F2421] group-hover:text-[#1F4D3A]">
+                <h3 className="mt-1 font-heading text-[19px] font-semibold leading-[1.3] tracking-[-0.02em] text-[#202520] group-hover:text-[#194E3D]">
                   {service.title}
                 </h3>
-                <p className="mt-1 text-[13px] text-[#5E6661]">
+                <p className="mt-1.5 text-[14.5px] font-normal leading-[1.55] text-[#727A73]">
                   {service.shortDescription}
                 </p>
               </div>
-              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#5E6661] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1F4D3A]" />
+              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#727A73] transition-transform group-hover:translate-x-0.5 group-hover:text-[#194E3D]" />
             </Link>
           ))}
         </div>

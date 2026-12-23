@@ -13,19 +13,19 @@ export function PublicFooter() {
                 <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
               <div className="leading-tight">
-                <span className="block text-lg font-semibold tracking-tight text-white">
+                <span className="font-heading block text-[19px] font-semibold tracking-[-0.02em] text-white">
                   Dermacare
                 </span>
-                <span className="block text-[11px] text-[#A9C3B0]">
+                <span className="block text-[12px] font-medium text-[#A9C3B0]">
                   Dr. Meera Patil, MD Dermatology
                 </span>
               </div>
             </Link>
-            <p className="max-w-sm text-[13px] leading-relaxed text-[#A9C3B0]">
+            <p className="max-w-sm text-[14px] font-normal leading-[1.6] text-[#A9C3B0]">
               Dedicated dermatology practice in Indiranagar, Bengaluru offering
               evidence-based skin, hair, and scalp care.
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-[#E3EEE8]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[12.5px] font-medium text-[#DCEAE2]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#A9C3B0]" />
               Consent-first patient privacy controls
             </div>
@@ -33,10 +33,10 @@ export function PublicFooter() {
 
           {/* Treatments */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A9C3B0]">
+            <h3 className="font-heading text-[14px] font-semibold text-[#DCEAE2]">
               Treatments
             </h3>
-            <ul className="mt-4 space-y-2.5 text-[13px] text-[#E6E2D9]">
+            <ul className="mt-4 space-y-2.5 text-[14px] font-normal text-[#E6E2D9]">
               <li>
                 <Link href="/services" className="transition-colors hover:text-white">
                   All Skin &amp; Hair Services
@@ -67,10 +67,10 @@ export function PublicFooter() {
 
           {/* Clinic & Access */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#A9C3B0]">
+            <h3 className="font-heading text-[14px] font-semibold text-[#DCEAE2]">
               Clinic &amp; Access
             </h3>
-            <ul className="mt-4 space-y-2.5 text-[13px] text-[#E6E2D9]">
+            <ul className="mt-4 space-y-2.5 text-[14px] font-normal text-[#E6E2D9]">
               <li>
                 <Link href="/book" className="transition-colors hover:text-white">
                   Book Consultation

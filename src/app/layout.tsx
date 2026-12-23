@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import "@fontsource/plus-jakarta-sans/400.css";
-import "@fontsource/plus-jakarta-sans/500.css";
-import "@fontsource/plus-jakarta-sans/600.css";
-import "@fontsource/plus-jakarta-sans/700.css";
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/500.css";
-import "@fontsource/jetbrains-mono/600.css";
+import "@fontsource/manrope/500.css";
+import "@fontsource/manrope/600.css";
+import "@fontsource/manrope/700.css";
+import "@fontsource/dm-sans/400.css";
+import "@fontsource/dm-sans/500.css";
+import "@fontsource/dm-sans/600.css";
 import "./globals.css";
 import { SmoothScroll } from "@/components/ui/smooth-scroll";
 
@@ -18,8 +17,17 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var m=document.querySelector(\'meta[name="color-scheme"]\');if(m)m.content=localStorage.getItem("color-scheme")??"light dark";}catch(e){}',
+          }}
+        />
+      </head>
       <body
-        className="min-h-full bg-[#FAF8F4] text-[#1F2421] flex flex-col"
+        className="min-h-full bg-background text-foreground flex flex-col"
         suppressHydrationWarning
       >
         <SmoothScroll>{children}</SmoothScroll>

@@ -12,13 +12,13 @@ import {
   User,
   X,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/utils/cn";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Treatments", href: "/services" },
   { label: "About", href: "/about" },
-  { label: "Clinic", href: "/clinic-info" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -52,10 +52,10 @@ function DesktopNavLinks({ pathname }: { pathname: string }) {
             key={link.href}
             href={link.href}
             className={cn(
-              "rounded-[8px] px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap",
+              "rounded-[8px] px-3 py-1.5 text-[14.5px] font-medium transition-colors whitespace-nowrap",
               isActive
-                ? "bg-[#E3EEE8] text-[#1F4D3A]"
-                : "text-[#5E6661] hover:bg-[#F3F1EC] hover:text-[#1F2421]"
+                ? "bg-[#DCEAE2] text-[#194E3D]"
+                : "text-[#727A73] hover:bg-[#F1EFE8] hover:text-[#202520]"
             )}
           >
             {link.label}
@@ -113,10 +113,10 @@ export function PublicNavbar() {
             <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
           </div>
           <div className="leading-tight">
-            <span className="block text-[16px] font-semibold tracking-tight text-[#1F2421]">
+            <span className="font-heading block text-[17px] font-semibold tracking-[-0.02em] text-[#202520]">
               Dermacare
             </span>
-            <span className="block text-[10.5px] font-medium uppercase tracking-wider text-[#5E6661]">
+            <span className="block text-[11.5px] font-medium text-[#727A73]">
               Dr. Meera Patil
             </span>
           </div>
@@ -143,6 +143,7 @@ export function PublicNavbar() {
 
         {/* Public Actions */}
         <div className="hidden items-center gap-2.5 lg:flex">
+          <ThemeToggle />
           <div className="relative" ref={signInRef}>
             <button
               type="button"
@@ -234,26 +235,29 @@ export function PublicNavbar() {
 
           <Link
             href="/book"
-            className="rounded-[10px] bg-[#1F4D3A] px-4 py-2 text-[13px] font-semibold text-white shadow-card transition-colors hover:bg-[#183D2E] whitespace-nowrap"
+            className="rounded-[10px] bg-[#194E3D] px-4 py-2 text-[14px] font-semibold text-white shadow-card transition-colors hover:bg-[#143F31] whitespace-nowrap"
           >
             Book Consultation
           </Link>
         </div>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#E6E2D9] bg-white text-[#1F2421] lg:hidden"
-        >
-          {mobileOpen ? (
-            <X className="h-4.5 w-4.5" />
-          ) : (
-            <Menu className="h-4.5 w-4.5" />
-          )}
-        </button>
+        {/* Mobile controls */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#E6E2D9] bg-white text-[#1F2421]"
+          >
+            {mobileOpen ? (
+              <X className="h-4.5 w-4.5" />
+            ) : (
+              <Menu className="h-4.5 w-4.5" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Dropdown */}

@@ -11,6 +11,7 @@ import {
   Sparkles,
   UserCircle2,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { getClientAuth, isClientFirebaseReady } from "@/lib/firebase/client";
 import { cn } from "@/utils/cn";
 
@@ -70,8 +71,9 @@ export function PortalNavbar({
           </div>
         </Link>
 
-        {/* Dedicated Portal Controls: My Appointments, Book Appointment, Profile Icon */}
+        {/* Dedicated Portal Controls: Theme Toggle, My Appointments, Book Appointment, Profile Icon */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <ThemeToggle />
           <Link
             href="/portal/appointments"
             className={cn(

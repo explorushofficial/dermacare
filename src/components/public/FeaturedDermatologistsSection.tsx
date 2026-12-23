@@ -20,16 +20,16 @@ export function FeaturedDermatologistsSection() {
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#1F4D3A]">
+            <p className="text-[13px] font-medium text-[#194E3D]">
               Meet Your Dermatologist
             </p>
-            <h2 className="mt-2 text-[28px] font-semibold tracking-tight text-[#1F2421] sm:text-[32px]">
+            <h2 className="mt-1.5 font-heading text-[clamp(30px,3.4vw,48px)] font-semibold leading-[1.15] tracking-[-0.03em] text-[#202520]">
               Care led personally by {doctor.displayName}
             </h2>
           </div>
           <Link
             href="/about"
-            className="text-sm font-semibold text-[#1F4D3A] hover:underline"
+            className="text-[14.5px] font-semibold text-[#194E3D] hover:underline"
           >
             Full doctor profile →
           </Link>
@@ -44,26 +44,26 @@ export function FeaturedDermatologistsSection() {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-2xl font-semibold text-[#1F2421]">
+                    <h3 className="font-heading text-[clamp(24px,2.2vw,30px)] font-semibold tracking-[-0.02em] text-[#202520]">
                       {doctor.displayName}
                     </h3>
                     {isVerified && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#BBE0CD] bg-[#E5F3EC] px-3 py-0.5 text-xs font-semibold text-[#236247]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#BBE0CD] bg-[#E5F3EC] px-3 py-0.5 text-[12.5px] font-medium text-[#236247]">
                         <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         Credentials verified · {doctor.registrationNo}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-sm font-medium text-[#1F4D3A]">
+                  <p className="mt-1 text-[14.5px] font-medium text-[#194E3D]">
                     {doctor.qualifications.join(" · ")}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#5E6661]">
+                  <p className="mt-0.5 text-[13.5px] font-normal text-[#727A73]">
                     {doctor.experienceYears} years clinical dermatology experience
                   </p>
                 </div>
               </div>
 
-              <p className="text-[15px] leading-relaxed text-[#5E6661]">
+              <p className="text-[16px] font-normal leading-[1.65] text-[#727A73]">
                 {doctor.bio}
               </p>
 
