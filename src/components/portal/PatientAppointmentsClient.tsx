@@ -22,6 +22,7 @@ import type {
   AppointmentStatus,
 } from "@/types/scheduling";
 import { cn } from "@/utils/cn";
+import { PatientReschedulingAlerts } from "./PatientReschedulingAlerts";
 
 type PortalAptTab =
   | "Upcoming"
@@ -155,10 +156,16 @@ export function PatientAppointmentsClient() {
       if (
         a.status === "Confirmed" ||
         a.status === "Checked In" ||
-        a.status === "In Consultation"
+        a.status === "In Consultation" ||
+        a.status === "Rescheduled"
       ) {
         counts.Upcoming += 1;
-      } else if (a.status === "Pending") {
+      } else if (
+        a.status === "Pending" ||
+        a.status === "Awaiting Patient Confirmation" ||
+        a.status === "Rescheduling Pending" ||
+        a.status === "Affected by Doctor Unavailability"
+      ) {
         counts.Pending += 1;
       } else if (a.status === "Completed") {
         counts.Completed += 1;
@@ -177,7 +184,16 @@ export function PatientAppointmentsClient() {
         return (
           status === "Confirmed" ||
           status === "Checked In" ||
-          status === "In Consultation"
+          status === "In Consultation" ||
+          status === "Rescheduled"
+        );
+      }
+      if (tab === "Pending") {
+        return (
+          status === "Pending" ||
+          status === "Awaiting Patient Confirmation" ||
+          status === "Rescheduling Pending" ||
+          status === "Affected by Doctor Unavailability"
         );
       }
       return status === tab;
@@ -401,6 +417,8 @@ export function PatientAppointmentsClient() {
           </button>
         </div>
       )}
+
+      <PatientReschedulingAlerts onUpdated={loadAppointments} />
 
       <nav className="flex gap-2 overflow-x-auto pb-1">
         {tabs.map((t) => (

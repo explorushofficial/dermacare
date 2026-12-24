@@ -28,6 +28,7 @@ import {
   PassportTreatmentsTab,
 } from "./PassportPrescriptionsAndTreatments";
 import { PassportProgressTab } from "./PassportProgressTab";
+import { PatientReschedulingAlerts } from "./PatientReschedulingAlerts";
 import { PassportRoutineTab } from "./PassportRoutineTab";
 
 type PassportSection =
@@ -247,6 +248,7 @@ export function SkinPassportClient({
               >
                 {section === "overview" && (
                   <div className="space-y-6">
+                    <PatientReschedulingAlerts onUpdated={loadPassport} />
                     {/* Summary cards */}
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                       <motion.div
@@ -427,11 +429,14 @@ export function SkinPassportClient({
                 )}
 
                 {section === "appointments" && (
-                  <PassportAppointmentsMessagesTab
-                    appointments={data.appointments}
-                    messages={data.messages}
-                    onRefresh={loadPassport}
-                  />
+                  <div className="space-y-5">
+                    <PatientReschedulingAlerts onUpdated={loadPassport} />
+                    <PassportAppointmentsMessagesTab
+                      appointments={data.appointments}
+                      messages={data.messages}
+                      onRefresh={loadPassport}
+                    />
+                  </div>
                 )}
               </motion.div>
             </AnimatePresence>

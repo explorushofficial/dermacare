@@ -10,7 +10,144 @@ export type AppointmentStatus =
   | "In Consultation"
   | "Completed"
   | "Cancelled"
-  | "No Show";
+  | "No Show"
+  | "Affected by Doctor Unavailability"
+  | "Rescheduling Pending"
+  | "Rescheduled"
+  | "Awaiting Patient Confirmation";
+
+export type UnavailabilityReasonCategory =
+  | "medical_emergency"
+  | "personal_emergency"
+  | "planned_leave"
+  | "clinic_closure"
+  | "other";
+
+export type NotificationChannel = "in_app" | "email" | "sms" | "whatsapp";
+
+export type NotificationDeliveryStatus =
+  | "delivered"
+  | "queued_pending_provider"
+  | "unavailable"
+  | "failed";
+
+export interface NotificationChannelOutcome {
+  channel: NotificationChannel;
+  status: NotificationDeliveryStatus;
+  detail: string;
+  attemptedAt: TimestampIso;
+}
+
+export type ReschedulingProposalStatus =
+  | "pending_patient_confirmation"
+  | "accepted"
+  | "rejected"
+  | "choose_another"
+  | "needs_receptionist"
+  | "manually_resolved"
+  | "availability_restored";
+
+export interface ProposedSlotOption {
+  startAtUtc: TimestampIso;
+  endAtUtc: TimestampIso;
+  bufferedEndAtUtc: TimestampIso;
+  localDate: string;
+  localTimeLabel: string;
+  slotKey: string;
+  branchId: string;
+  branchName: string;
+}
+
+export interface ReschedulingProposal {
+  id: string;
+  clinicId: string;
+  batchId: string;
+  leaveId: string;
+  appointmentId: string;
+  bookingReference: string;
+  patientId: string;
+  patientCode: string;
+  patientName: string;
+  patientMobile: string;
+  patientEmail?: string;
+  doctorId: string;
+  doctorName: string;
+  branchId: string;
+  branchName: string;
+  clinicTimezone: string;
+  appointmentTypeId: string;
+  appointmentTypeName: string;
+  durationMin: number;
+  bufferAfterMin: number;
+  originalStartAt: TimestampIso;
+  originalEndAt: TimestampIso;
+  originalLocalDate: string;
+  originalLocalTimeLabel: string;
+  originalFeePaise?: number;
+  unavailabilityReasonCategory: UnavailabilityReasonCategory;
+  unavailabilityReason: string;
+  isEmergency: boolean;
+  proposedSlot?: ProposedSlotOption | null;
+  alternativeSlots: ProposedSlotOption[];
+  substituteDoctorId?: string;
+  proposalStatus: ReschedulingProposalStatus;
+  patientActionNote?: string;
+  patientRespondedAt?: TimestampIso;
+  receptionistNote?: string;
+  resolvedById?: string;
+  resolvedByName?: string;
+  resolvedAt?: TimestampIso;
+  finalStartAt?: TimestampIso;
+  finalLocalDate?: string;
+  finalLocalTimeLabel?: string;
+  channelStatuses: NotificationChannelOutcome[];
+  createdById: string;
+  createdByName: string;
+  createdByRole: string;
+  createdAt: TimestampIso;
+  updatedAt: TimestampIso;
+}
+
+export interface ReschedulingBatch {
+  id: string;
+  clinicId: string;
+  leaveId: string;
+  doctorId: string;
+  doctorName: string;
+  branchId?: string;
+  idempotencyKey: string;
+  startDate: string;
+  endDate: string;
+  startTime?: string;
+  endTime?: string;
+  reasonCategory: UnavailabilityReasonCategory;
+  reason: string;
+  internalNote?: string;
+  isEmergency: boolean;
+  affectedAppointmentIds: string[];
+  proposedCount: number;
+  needsInterventionCount: number;
+  status: "active" | "restored";
+  createdById: string;
+  createdByName: string;
+  createdByRole: string;
+  createdAt: TimestampIso;
+  restoredAt?: TimestampIso;
+}
+
+export interface NotificationDeliveryLog {
+  id: string;
+  clinicId: string;
+  proposalId?: string;
+  appointmentId: string;
+  bookingReference: string;
+  patientId: string;
+  recipientType: "patient" | "doctor" | "clinic";
+  eventType: string;
+  channelStatuses: NotificationChannelOutcome[];
+  summary: string;
+  createdAt: TimestampIso;
+}
 
 export type ConsultationMode = "In-clinic" | "Online" | "Walk-In";
 
@@ -113,9 +250,15 @@ export interface DoctorLeave {
   startTime?: string; // "14:00" for partial_day / blocked_slot
   endTime?: string; // "16:00"
   reason: string;
+  reasonCategory?: UnavailabilityReasonCategory;
+  internalNote?: string;
+  isEmergency?: boolean;
+  idempotencyKey?: string;
+  reschedulingBatchId?: string;
   createdById: string;
   createdAt: TimestampIso;
   active: boolean;
+  restoredAt?: TimestampIso;
 }
 
 export interface PatientRecord {
@@ -172,6 +315,13 @@ export interface AppointmentRecord {
   lockId: string;
   idempotencyKey?: string;
   rescheduleCount: number;
+  reschedulingProposalId?: string;
+  originalStartAt?: TimestampIso;
+  originalLocalDate?: string;
+  originalLocalTimeLabel?: string;
+  unavailabilityReasonCategory?: UnavailabilityReasonCategory;
+  unavailabilityReason?: string;
+  patientConfirmationStatus?: "pending" | "accepted" | "rejected" | "choose_another";
   consultationStartedAt?: TimestampIso;
   completedAt?: TimestampIso;
   cancelledAt?: TimestampIso;
@@ -214,7 +364,14 @@ export interface AppointmentHistoryEntry {
     | "cancelled"
     | "marked_no_show"
     | "rescheduled"
-    | "walkin_created";
+    | "walkin_created"
+    | "marked_unavailable"
+    | "reschedule_proposed"
+    | "reschedule_accepted"
+    | "reschedule_rejected"
+    | "reschedule_slot_chosen"
+    | "receptionist_manual_reschedule"
+    | "doctor_availability_restored";
   actorId: string;
   actorName: string;
   actorRole: string;
@@ -321,7 +478,13 @@ export interface AppNotification {
     | "rejected"
     | "cancelled"
     | "rescheduled"
-    | "completed";
+    | "completed"
+    | "unavailability_notice"
+    | "reschedule_proposed"
+    | "reschedule_accepted"
+    | "reschedule_rejected"
+    | "needs_receptionist"
+    | "availability_restored";
   read: boolean;
   createdAt: TimestampIso;
 }

@@ -13,7 +13,7 @@
     "verify:env": "tsx scripts/verify-firebase-env.ts",
     "verify:firebase": "tsx scripts/test-firebase-connection.ts",
     "verify:scheduling": "tsx scripts/test-scheduling-e2e.ts",
-    "test": "tsx --test tests/foundation.test.ts tests/clinic-features.test.ts tests/firebase-connection.test.ts tests/scheduling.test.ts"
+    "test": "tsx --test tests/foundation.test.ts tests/clinic-features.test.ts tests/firebase-connection.test.ts tests/scheduling.test.ts tests/smart-reschedule.test.ts"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",

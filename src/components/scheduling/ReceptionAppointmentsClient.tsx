@@ -25,6 +25,7 @@ import type {
 } from "@/types/scheduling";
 import { cn } from "@/utils/cn";
 import { LiveQueueBoard } from "./LiveQueueBoard";
+import { ReceptionReschedulingPanel } from "./ReceptionReschedulingPanel";
 
 interface CatalogResponse {
   branches: ClinicBranch[];
@@ -375,6 +376,9 @@ export function ReceptionAppointmentsClient() {
 
       {/* Live Queue Board */}
       <LiveQueueBoard branchId={branchFilter || undefined} />
+
+      {/* Smart Rescheduling Intervention Queue */}
+      <ReceptionReschedulingPanel onChanged={loadWorkspace} />
 
       {/* Unified Schedule Table */}
       <section className="rounded-[14px] border border-[#E6E2D9] bg-white p-5 shadow-card space-y-4">

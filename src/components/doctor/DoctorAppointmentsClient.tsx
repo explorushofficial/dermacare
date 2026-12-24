@@ -259,6 +259,10 @@ export function DoctorAppointmentsClient() {
       Completed: 0,
       Cancelled: 0,
       "No Show": 0,
+      "Affected by Doctor Unavailability": 0,
+      "Rescheduling Pending": 0,
+      Rescheduled: 0,
+      "Awaiting Patient Confirmation": 0,
     };
     for (const a of baseFiltered) {
       if (todayYmd && a.localDate === todayYmd) counts.today += 1;

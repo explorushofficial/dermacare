@@ -20,6 +20,7 @@ import type {
   SchedulingDoctor,
 } from "@/types/scheduling";
 import { cn } from "@/utils/cn";
+import { SmartUnavailabilityPanel } from "./SmartUnavailabilityPanel";
 
 const DAY_NAMES = [
   "Sunday",
@@ -669,6 +670,15 @@ export function DoctorAvailabilityClient() {
           </div>
         </section>
       </div>
+
+      {doctorId && (
+        <SmartUnavailabilityPanel
+          doctorId={doctorId}
+          branchId={branchId}
+          leaves={leaves}
+          onChanged={loadAvailability}
+        />
+      )}
     </div>
   );
 }

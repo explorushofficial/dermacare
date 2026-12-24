@@ -1665,6 +1665,10 @@ export async function transitionAppointmentStatus(
       Completed: "completed",
       Cancelled: "cancelled",
       "No Show": "marked_no_show",
+      "Affected by Doctor Unavailability": "marked_unavailable",
+      "Rescheduling Pending": "reschedule_proposed",
+      "Awaiting Patient Confirmation": "reschedule_proposed",
+      Rescheduled: "rescheduled",
     };
 
     const histRef = clinicSubcollection(actor.clinicId, "appointmentHistory").doc();

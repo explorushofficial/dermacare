@@ -8,6 +8,10 @@ export type BadgeStatus =
   | "Completed"
   | "Cancelled"
   | "No Show"
+  | "Affected by Doctor Unavailability"
+  | "Rescheduling Pending"
+  | "Rescheduled"
+  | "Awaiting Patient Confirmation"
   | "pending"
   | "overdue"
   | "done"
@@ -29,6 +33,12 @@ const STATUS_STYLE_MAP: Record<string, string> = {
   Cancelled: "bg-[#F8EAEA] text-[#8F3737] border-[#E4BFBF]",
   cancelled: "bg-[#F8EAEA] text-[#8F3737] border-[#E4BFBF]",
   "No Show": "bg-[#F3ECEC] text-[#6B4A4A] border-[#D8C5C5]",
+  "Affected by Doctor Unavailability":
+    "bg-[#FBF3E2] text-[#9A670E] border-[#EED6A1]",
+  "Rescheduling Pending": "bg-[#FBF3E2] text-[#9A670E] border-[#EED6A1]",
+  "Awaiting Patient Confirmation":
+    "bg-[#E3EEE8] text-[#1F4D3A] border-[#B8CFC3]",
+  Rescheduled: "bg-[#E2F1F0] text-[#286865] border-[#BBDAD8]",
   overdue: "bg-[#F8EAEA] text-[#8F3737] border-[#E4BFBF]",
   "Not connected": "bg-[#F3F1EC] text-[#5E6661] border-[#E6E2D9]",
 };
